@@ -147,3 +147,18 @@ r = E.analyze(out2.state, db);
 assert(!r.issues.some(i => i.level === 'red'), r.issues.filter(i => i.level === 'red').map(i => i.text).join(' | '));
 console.log('17: Assistent klein ok | Vorschläge:', out2.suggested.map(s => s.name + ' (' + s.why + ')').join(', '));
 console.log('Assistent-Tests grün.');
+
+// 18) Englisch: gleiche Prüfung, englische Texte, keine deutschen Reste
+globalThis.W1R3D_LANG = 'en';
+{
+  const st = mk([['a', 'elektron-digitakt-ii', 0, 0, { clock: 'master' }], ['b', 'korg-volca-bass', 60, 0, { clock: 'slave' }]]);
+  let r = E.analyze(st, db);
+  assert(has(r, 'No clock'), r.issues.map(i => i.title).join(', '));
+  const out = W.buildSetup({ devices: ['elektron-digitakt-ii', 'korg-volca-bass', 'korg-volca-beats', 'korg-minilogue-xd-module'], master: 0, roles: { 1: 'bass', 2: 'drums', 3: 'lead' }, have: {} }, db, E);
+  r = E.analyze(out.state, db);
+  const all = [...r.issues.flatMap(i => [i.title, i.text, i.tip || '', i.fix ? i.fix.label : '']), ...r.cableList.map(c => c.label), ...r.sheets.flatMap(s => s.lines.flatMap(l => [l.k, l.v])), ...out.notes, ...out.suggested.map(s => s.name + ' ' + s.why), ...Object.values(E.GLOSSARY), ...W.ROLES.map(x => x[1]), ...db.DEVICES.map(d => d.name + d.typeLabel + d.quirks.join(''))].join('\n');
+  const bad = all.split('\n').filter(l => /[äöüß]|\b(und|nicht|kein|Kabel|Kanal|Gerät|Geräte)\b/.test(l));
+  assert(!bad.length, 'Deutsche Reste: ' + bad.slice(0, 5).join(' | '));
+  console.log('18: Englisch ok |', out.notes[0]);
+}
+globalThis.W1R3D_LANG = 'de';

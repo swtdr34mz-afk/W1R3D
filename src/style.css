@@ -298,3 +298,5 @@ h5.sub { margin: 14px 0 4px; font: 600 10px var(--mono); letter-spacing: .24em; 
   #printout .p-sheet { break-inside: avoid; border: 1px solid #aaa; padding: 6px 8px; margin: 6px 0; font-size: 11px; }
   #printout svg { width: 100%; height: auto; max-height: 120mm; }
 }
+
+.lang-btn{font-family:'JetBrains Mono',monospace;letter-spacing:.12em;min-width:44px}
