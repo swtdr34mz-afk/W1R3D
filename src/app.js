@@ -18,8 +18,24 @@
   const history = [];
   let uidN = 1;
 
-  function blank() { return { name: 'Mein Setup', table: { w: 160, d: 80 }, items: [], cables: [] }; }
-  const dev = it => DB.BY_ID[it.dev];
+  function blank() { return { name: 'Mein Setup', table: { w: 160, d: 80 }, items: [], cables: [], dims: {} }; }
+  // Geräte mit eigenen Maßen (falls der Nutzer nachgemessen hat)
+  const PHOTOS_KEY = 'w1r3d-photos-v1';
+  let photos = {};
+  try { photos = JSON.parse(localStorage.getItem(PHOTOS_KEY) || '{}'); } catch (e) { photos = {}; }
+  function savePhotos() { try { localStorage.setItem(PHOTOS_KEY, JSON.stringify(photos)); return true; } catch (e) { return false; } }
+  function effDev(id) {
+    const base = DB.BY_ID[id]; if (!base) return null;
+    const o = state.dims && state.dims[id];
+    return o ? { ...base, w: o.w, d: o.d, custom: true } : base;
+  }
+  function effDB() {
+    if (!state.dims || !Object.keys(state.dims).length) return DB;
+    const BY_ID = { ...DB.BY_ID };
+    for (const id of Object.keys(state.dims)) if (BY_ID[id]) BY_ID[id] = effDev(id);
+    return { ...DB, BY_ID };
+  }
+  const dev = it => effDev(it.dev);
   const item = uid => state.items.find(i => i.uid === uid);
   function newUid(prefix) { let u; do { u = prefix + (uidN++); } while (state.items.some(i => i.uid === u) || state.cables.some(c => c.id === u)); return u; }
 
@@ -39,13 +55,16 @@
     if (!s || !Array.isArray(s.items)) return blank();
     s.items = s.items.filter(i => DB.BY_ID[i.dev]);
     const ids = new Set(s.items.map(i => i.uid));
-    s.cables = (s.cables || []).filter(c => ids.has(c.from.uid) && ids.has(c.to.uid));
+    const devOf = uid => DB.BY_ID[s.items.find(i => i.uid === uid).dev];
+    s.cables = (s.cables || []).filter(c => ids.has(c.from.uid) && ids.has(c.to.uid)
+      && devOf(c.from.uid).ports.some(p => p.id === c.from.port) && devOf(c.to.uid).ports.some(p => p.id === c.to.port));
+    s.dims = s.dims || {};
     s.table = s.table || { w: 160, d: 80 };
     return s;
   }
 
   function commit(withSnapshot = true) {
-    result = E.analyze(state, DB);
+    result = E.analyze(state, effDB());
     save();
     renderBoard();
     renderPanel();
@@ -73,9 +92,18 @@
     return Object.entries(cnt).map(([k, v]) => `<span class="b ${v.c}">${v.n > 1 ? v.n + '× ' : ''}${esc(k)}</span>`).join('') + (d.checked ? '' : '<span class="b unk" title="Anschlüsse noch nicht mit dem Handbuch abgeglichen">ungeprüft</span>');
   }
 
-  function thumb(d) {
-    const padX = 1.5, padY = 2.5;
-    return `<svg viewBox="${-padX} ${-padY} ${d.w + padX * 2} ${d.d + padY + 1}" preserveAspectRatio="xMidYMid meet">${R.deviceArt(d)}</svg>`;
+  function thumb(d, fine) {
+    const padX = 1.2, padY = 1.2;
+    return `<svg viewBox="${-padX} ${-padY} ${d.w + padX * 2} ${d.d + padY * 2}" preserveAspectRatio="xMidYMid meet">${devVisual(d, fine)}</svg>`;
+  }
+  // Eigenes Foto (falls vorhanden) oder die Zeichnung
+  function devVisual(d, fine) {
+    const ph = photos[d.id];
+    if (!ph) return R.deviceArt(d, { fine: !!fine });
+    const rot = ph.rot || 0, cx = d.w / 2, cy = d.d / 2;
+    const iw = rot % 180 ? d.d : d.w, ih = rot % 180 ? d.w : d.d;
+    const clip = 'clip-' + d.id;
+    return `<defs><clipPath id="${clip}"><rect width="${d.w}" height="${d.d}" rx="0.8"/></clipPath></defs><g filter="url(#f-shadow)"><rect width="${d.w}" height="${d.d}" rx="0.8" fill="#111"/></g><g clip-path="url(#${clip})"><image href="${ph.data}" x="${cx - iw / 2}" y="${cy - ih / 2}" width="${iw}" height="${ih}" preserveAspectRatio="xMidYMid slice" transform="rotate(${rot} ${cx} ${cy})"/></g><rect width="${d.w}" height="${d.d}" rx="0.8" fill="none" stroke="#000" stroke-opacity="0.5" stroke-width="0.12"/>`;
   }
 
   function renderLibChips() {
@@ -105,7 +133,7 @@
     if (libObserver) libObserver.disconnect();
     libObserver = new IntersectionObserver(entries => {
       for (const e of entries) if (e.isIntersecting) {
-        const el = e.target; el.innerHTML = thumb(DB.BY_ID[el.dataset.th]); libObserver.unobserve(el);
+        const el = e.target; el.innerHTML = thumb(effDev(el.dataset.th), false); libObserver.unobserve(el);
       }
     }, { root: $('#libList'), rootMargin: '200px' });
     document.querySelectorAll('#libList .th').forEach(el => libObserver.observe(el));
@@ -121,10 +149,10 @@
   }
 
   function addDevice(id, at) {
-    const d = DB.BY_ID[id];
+    const d = effDev(id);
     snapshot();
     const pos = at ? { x: Math.round((at.x - d.w / 2) * 2) / 2, y: Math.round((at.y - d.d / 2) * 2) / 2 } : freeSpot(d);
-    const it = { uid: newUid('g'), dev: id, x: pos.x, y: pos.y, s: E.defaultSettings(d, state.items, DB) };
+    const it = { uid: newUid('g'), dev: id, x: pos.x, y: pos.y, s: E.defaultSettings(d, state.items, effDB()) };
     state.items.push(it);
     sel = { kind: 'item', id: it.uid };
     commit();
@@ -201,7 +229,7 @@
       else if (marks.warn.has(it.uid)) cls.push('warn');
       if (clockHear.has(it.uid)) cls.push('beat');
       if (dead.has(it.uid)) cls.push('dead');
-      s += `<g class="${cls.join(' ')}" data-uid="${it.uid}" transform="translate(${it.x} ${it.y})">${R.deviceArt(d)}<rect class="outline" x="-0.4" y="-0.4" width="${d.w + 0.8}" height="${d.d + 0.8}" rx="1.2"/>`;
+      s += `<g class="${cls.join(' ')}" data-uid="${it.uid}" transform="translate(${it.x} ${it.y})">${devVisual(d, true)}<rect class="outline" x="-0.4" y="-0.4" width="${d.w + 0.8}" height="${d.d + 0.8}" rx="1.2"/>`;
       if (it.s.clockSend && d.clock.send) s += `<g transform="translate(${d.w - 4.2} ${d.d + 0.9})"><rect width="4.2" height="1.6" rx="0.4" fill="#22d3ee"/><text x="2.1" y="1.15" font-size="0.95" text-anchor="middle" fill="#001014" font-weight="700" font-family="sans-serif">MASTER</text></g>`;
       s += `</g>`;
     }
@@ -430,7 +458,10 @@
     const it = item(sel.id); if (!it) return '';
     const d = dev(it);
     let h = `<div class="insp"><h3>${esc(d.name)}${d.checked ? '' : '<span class="unchecked">Daten ungeprüft</span>'}</h3><div class="mk">${esc(d.maker)} · ${esc(d.typeLabel)} · ca. ${d.w} × ${d.d} cm</div>`;
-    h += `<div class="art">${thumb(d)}</div><div class="ports-list">${portBadges(d)}</div>`;
+    h += `<div class="art">${thumb(d, true)}</div><div class="ports-list">${portBadges(d)}</div>`;
+    const base = DB.BY_ID[d.id];
+    h += `<div class="row" style="display:block"><label>Maße (Breite × Tiefe)</label><div class="dims"><input type="number" step="0.1" min="3" data-dim="w" value="${d.w}"> × <input type="number" step="0.1" min="3" data-dim="d" value="${d.d}"> cm ${d.custom ? `<button class="btn small" id="resetDims">Original (${base.w} × ${base.d})</button>` : ''}</div><div class="muted">${d.custom ? 'Von dir angepasst – gilt für alle Geräte dieses Modells in diesem Setup.' : base.dimsChecked ? 'Laut Herstellerangabe.' : 'Ungefähr – bitte nachmessen und hier eintragen, damit der Plan genau passt.'}</div></div>`;
+    h += `<div class="row" style="display:block"><label>Eigenes Foto</label><div class="muted" style="margin:4px 0 8px">Fotografier dein Gerät gerade von oben. Es wird auf die echten Maße zugeschnitten und bleibt nur in diesem Browser.</div><div class="actions" style="margin-top:0"><button class="btn small" id="photoBtn">${photos[d.id] ? 'Foto ersetzen' : 'Foto wählen'}</button>${photos[d.id] ? '<button class="btn small" id="photoRot">Drehen ↻</button><button class="btn small danger" id="photoDel">Foto entfernen</button>' : ''}</div></div>`;
     if (d.clock.send) h += `<div class="row"><label>Taktgeber (sendet Clock)</label>${sw(it.s.clockSend, 'data-set="clockSend"')}</div>`;
     if (d.rx) h += `<div class="row"><label>Empfangskanal</label><select data-set="rxCh">${Array.from({ length: 16 }, (_, k) => `<option ${it.s.rxCh === k + 1 ? 'selected' : ''}>${k + 1}</option>`).join('')}</select></div>`;
     if (d.notesOut) h += `<div class="row" style="display:block"><label>Sendet Noten auf Kanal</label><div class="chs">${Array.from({ length: 16 }, (_, k) => `<button data-tx="${k + 1}" class="${it.s.txCh.includes(k + 1) ? 'on' : ''}">${k + 1}</button>`).join('')}</div></div>`;
@@ -461,6 +492,10 @@
     }
     if (t.id === 'delCable') { snapshot(); state.cables = state.cables.filter(c => c.id !== sel.id); sel = null; commit(); return; }
     if (t.id === 'delItem') { snapshot(); const u = sel.id; state.items = state.items.filter(i => i.uid !== u); state.cables = state.cables.filter(c => c.from.uid !== u && c.to.uid !== u); sel = null; commit(); return; }
+    if (t.id === 'resetDims') { const it = item(sel.id); snapshot(); delete state.dims[it.dev]; commit(); return; }
+    if (t.id === 'photoBtn') { $('#photoFile').click(); return; }
+    if (t.id === 'photoRot') { const id = item(sel.id).dev; photos[id].rot = ((photos[id].rot || 0) + 90) % 360; savePhotos(); renderBoard(); renderPanel(); return; }
+    if (t.id === 'photoDel') { delete photos[item(sel.id).dev]; savePhotos(); renderBoard(); renderPanel(); renderLib(); return; }
     if (t.id === 'dupItem') { const it = item(sel.id); addDevice(it.dev); return; }
     if (t.dataset.set && t.classList.contains('sw')) {
       const it = item(sel.id), k = t.dataset.set;
@@ -479,7 +514,17 @@
     }
   }
   function onPanelChange(ev) {
-    const t = ev.target;
+    // Erst nach dem Event neu zeichnen – sonst stört das Ersetzen des Panels das Verlassen des Eingabefelds
+    setTimeout(() => handlePanelChange(ev.target), 0);
+  }
+  function handlePanelChange(t) {
+    if (t.dataset.dim) {
+      const it = item(sel.id), d = dev(it), v = Math.max(3, Math.min(250, +t.value || 0));
+      snapshot();
+      state.dims = state.dims || {};
+      state.dims[it.dev] = { w: t.dataset.dim === 'w' ? v : d.w, d: t.dataset.dim === 'd' ? v : d.d };
+      commit(); return;
+    }
     if (t.dataset.set === 'rxCh') { const it = item(sel.id); snapshot(); it.s.rxCh = +t.value; commit(); }
     if (t.dataset.cset === 'adapter') { const c = state.cables.find(x => x.id === sel.id); snapshot(); c.adapter = t.value; commit(); }
   }
@@ -623,6 +668,25 @@
       if (a === 'import') $('#file').click();
       if (a === 'print') printOut();
     });
+    $('#photoFile').onchange = e => {
+      const file = e.target.files[0]; e.target.value = '';
+      if (!file || !sel || sel.kind !== 'item') return;
+      const id = item(sel.id).dev;
+      const img = new Image();
+      img.onload = () => {
+        // Verkleinern, damit es in den Browser-Speicher passt
+        const max = 900, k = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        photos[id] = { data: c.toDataURL('image/jpeg', 0.82), rot: 0 };
+        URL.revokeObjectURL(img.src);
+        if (!savePhotos()) toast('Foto wird angezeigt, konnte aber nicht dauerhaft gespeichert werden (Speicher voll).', true);
+        else toast('Foto übernommen.');
+        renderBoard(); renderPanel(); renderLib();
+      };
+      img.onerror = () => toast('Das Bild konnte nicht geladen werden.', true);
+      img.src = URL.createObjectURL(file);
+    };
     $('#file').onchange = e => {
       const f = e.target.files[0]; if (!f) return;
       f.text().then(t => { snapshot(); state = sanitize(JSON.parse(t)); sel = null; commit(); fit(); toast('Setup geladen.'); }).catch(() => toast('Die Datei konnte nicht gelesen werden.', true));
