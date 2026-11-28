@@ -510,8 +510,8 @@
 
   function shareLink() {
     const code = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
-    let base = location.href.split('#')[0];
-    if (base.startsWith('about:') || base.startsWith('blob:')) base = 'https://swtdr34mz-afk.github.io/w1r3d/';
+    // Geteilte Links zeigen immer auf die GitHub-Pages-Version (läuft auch lokal aus der Datei)
+    const base = location.hostname.endsWith('github.io') ? location.href.split('#')[0] : 'https://swtdr34mz-afk.github.io/w1r3d/';
     copy(base + '#s=' + code, 'Link zum Setup kopiert.');
   }
 
