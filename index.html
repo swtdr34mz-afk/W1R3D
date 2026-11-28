@@ -1,0 +1,1795 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>W1R3D – DAWless Setup Planner</title>
+<meta name="description" content="Plane dein DAWless-Setup: Synths auf den Tisch ziehen, verkabeln und prüfen lassen, ob Clock, Start/Stop und Noten ankommen.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2307090b'/%3E%3Cpath d='M6 22 C6 8, 26 8, 26 22' fill='none' stroke='%2322d3ee' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='6' cy='23' r='3' fill='%2322d3ee'/%3E%3Ccircle cx='26' cy='23' r='3' fill='%2322d3ee'/%3E%3C/svg%3E">
+<style>
+:root {
+  --bg: #07090b; --bg2: #0d1115; --bg3: #141a20; --line: #1f2a33; --line2: #2b3945;
+  --ink: #e6f1f4; --ink2: #9fb3bd; --ink3: #64798a;
+  --cyan: #22d3ee; --cyan2: #0e7490; --mag: #e879f9; --usb: #d4d4d8;
+  --red: #f43f5e; --yellow: #facc15; --green: #4ade80; --info: #60a5fa;
+  --font: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif; --mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 14px; overflow: hidden; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+
+.app { display: grid; grid-template-rows: auto 1fr; height: 100%; }
+.top { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: linear-gradient(180deg, #0b1014, #07090b); flex-wrap: wrap; }
+.logo { font-weight: 700; font-size: 20px; letter-spacing: 0.12em; color: var(--cyan); text-shadow: 0 0 12px rgba(34, 211, 238, 0.45); margin-right: 4px; white-space: nowrap; }
+.logo small { display: block; font-size: 9px; letter-spacing: 0.2em; color: var(--ink3); text-shadow: none; font-weight: 500; }
+.top .setup-name { background: transparent; border: 1px solid transparent; border-radius: 6px; padding: 5px 8px; width: 170px; }
+.top .setup-name:hover, .top .setup-name:focus { border-color: var(--line2); outline: none; }
+.field { display: flex; align-items: center; gap: 6px; color: var(--ink2); font-size: 12px; }
+.field select, .field input { background: var(--bg3); border: 1px solid var(--line2); border-radius: 6px; padding: 5px 8px; color: var(--ink); }
+.field input[type=number] { width: 62px; }
+.spacer { flex: 1; }
+.btn { background: var(--bg3); border: 1px solid var(--line2); border-radius: 7px; padding: 6px 11px; color: var(--ink); white-space: nowrap; }
+.btn:hover { border-color: var(--cyan2); }
+.btn.primary { background: var(--cyan); color: #001014; border-color: var(--cyan); font-weight: 600; }
+.btn.primary:hover { filter: brightness(1.1); }
+.btn.ghost { background: transparent; }
+.btn.danger { border-color: #5b1d2a; color: #fda4af; }
+.btn.small { padding: 3px 8px; font-size: 12px; }
+.menu-wrap { position: relative; }
+.menu { position: absolute; right: 0; top: calc(100% + 6px); background: var(--bg2); border: 1px solid var(--line2); border-radius: 10px; padding: 6px; display: none; z-index: 50; min-width: 210px; box-shadow: 0 12px 40px rgba(0,0,0,.6); }
+.menu.open { display: block; }
+.menu button { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 8px 10px; border-radius: 6px; }
+.menu button:hover { background: var(--bg3); }
+
+.layout { display: grid; grid-template-columns: 290px 1fr 360px; min-height: 0; }
+.lib, .panel { background: var(--bg2); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+.panel { border-right: 0; border-left: 1px solid var(--line); }
+.lib-head { padding: 10px; border-bottom: 1px solid var(--line); display: grid; gap: 8px; }
+.search { width: 100%; background: var(--bg3); border: 1px solid var(--line2); border-radius: 8px; padding: 8px 10px; }
+.search:focus { outline: none; border-color: var(--cyan2); }
+.chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.chip { font-size: 11px; padding: 3px 8px; border-radius: 99px; border: 1px solid var(--line2); background: transparent; color: var(--ink2); }
+.chip.on { border-color: var(--cyan); color: var(--cyan); background: rgba(34, 211, 238, 0.08); }
+.lib-list { overflow-y: auto; padding: 6px 8px 40px; }
+.lib-group { font-size: 11px; color: var(--ink3); letter-spacing: 0.14em; text-transform: uppercase; margin: 12px 4px 4px; }
+.lib-item { display: grid; grid-template-columns: 74px 1fr; gap: 8px; align-items: center; padding: 6px; border-radius: 8px; border: 1px solid transparent; cursor: grab; user-select: none; touch-action: pan-y; }
+.lib-item:hover { background: var(--bg3); border-color: var(--line); }
+.lib-item svg { width: 74px; height: 44px; }
+.lib-item .nm { font-weight: 600; font-size: 13px; line-height: 1.2; }
+.lib-item .mk { font-size: 11px; color: var(--ink3); }
+.badges { display: flex; gap: 3px; flex-wrap: wrap; margin-top: 3px; }
+.b { font-size: 9.5px; font-family: var(--mono); padding: 1px 4px; border-radius: 3px; border: 1px solid; line-height: 1.3; }
+.b.din { color: var(--cyan); border-color: rgba(34,211,238,.4); }
+.b.trs { color: var(--mag); border-color: rgba(232,121,249,.4); }
+.b.usb { color: var(--usb); border-color: rgba(212,212,216,.35); }
+.b.unk { color: var(--yellow); border-color: rgba(250,204,21,.35); }
+
+.stage { position: relative; min-width: 0; min-height: 0; background: radial-gradient(ellipse at 50% 40%, #0e151a 0%, #06080a 70%); overflow: hidden; }
+#board { width: 100%; height: 100%; display: block; touch-action: none; user-select: none; }
+.stage-tools { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 6px; }
+.stage-tools .btn { background: rgba(13,17,21,.9); backdrop-filter: blur(6px); }
+.stage-hint { position: absolute; left: 14px; bottom: 14px; font-size: 12px; color: var(--ink3); pointer-events: none; max-width: 60%; }
+.play { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); }
+.play.on { background: var(--green); color: #031; border-color: var(--green); }
+.toast { position: absolute; left: 50%; top: 58px; transform: translateX(-50%); background: #1b0f14; border: 1px solid #5b1d2a; color: #fecdd3; padding: 9px 14px; border-radius: 9px; font-size: 13px; max-width: min(520px, 90%); opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 20; }
+.toast.ok { background: #071a12; border-color: #14532d; color: #bbf7d0; }
+.toast.show { opacity: 1; }
+.empty-hint { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.empty-hint div { text-align: center; color: var(--ink3); max-width: 380px; line-height: 1.5; }
+.empty-hint b { color: var(--cyan); display: block; font-size: 18px; margin-bottom: 6px; }
+
+/* Board */
+.table-surface { fill: #0c1013; stroke: #1d2a33; stroke-width: 0.3; }
+.dev { cursor: grab; }
+.dev > .outline { fill: none; stroke: none; }
+.dev.sel > .outline { stroke: var(--cyan); stroke-width: 0.35; fill: none; filter: drop-shadow(0 0 0.6px var(--cyan)); }
+.dev.err > .outline { stroke: var(--red); stroke-width: 0.35; fill: none; }
+.dev.warn > .outline { stroke: var(--yellow); stroke-width: 0.3; fill: none; stroke-dasharray: 0.8 0.5; }
+.dev.flash > .outline { animation: flash 0.7s ease-in-out 3; }
+@keyframes flash { 50% { stroke: #fff; stroke-width: 0.7; } }
+.dev.beat > .outline { stroke: var(--green); stroke-width: 0.45; animation: beat 0.5s ease-out infinite; }
+.dev.dead > .outline { stroke: var(--red); stroke-width: 0.6; animation: dead 1s steps(2) infinite; }
+@keyframes beat { 0% { stroke-opacity: 1; } 100% { stroke-opacity: 0.15; } }
+@keyframes dead { 50% { stroke-opacity: 0.1; } }
+.port { cursor: crosshair; }
+.port circle.hit { fill: transparent; }
+.port .jack { stroke: #000; stroke-width: 0.12; }
+.port.din .jack { fill: #0b2f36; } .port.din .ring { stroke: var(--cyan); }
+.port.trs .jack { fill: #2a0e30; } .port.trs .ring { stroke: var(--mag); }
+.port.usb .jack { fill: #2a2a2e; } .port.usb .ring { stroke: var(--usb); }
+.port .ring { fill: none; stroke-width: 0.18; }
+.port.used .jack { fill: #000; }
+.port.pending .ring { stroke: #fff; stroke-width: 0.35; animation: beat .6s infinite; }
+.port text { font-size: 0.72px; fill: #cfe8ee; font-family: var(--mono); pointer-events: none; paint-order: stroke; stroke: #000; stroke-width: 0.25px; }
+.port:hover .ring { stroke-width: 0.35; }
+.cable { fill: none; stroke-linecap: round; cursor: pointer; }
+.cable.shadow { stroke: #000; stroke-opacity: 0.55; stroke-width: 0.9; pointer-events: none; }
+.cable.main { stroke-width: 0.48; }
+.cable.din { stroke: var(--cyan); } .cable.trs { stroke: var(--mag); } .cable.usb { stroke: var(--usb); }
+.cable.broken { stroke: var(--red); stroke-dasharray: 0.9 0.6; }
+.cable.sel { stroke-width: 0.8; filter: drop-shadow(0 0 0.5px #fff); }
+.cable.hit { stroke: transparent; stroke-width: 2.4; }
+.cable.flow { stroke-dasharray: 0.6 1.4; animation: flow 0.5s linear infinite; stroke: #fff; stroke-width: 0.3; pointer-events: none; }
+@keyframes flow { to { stroke-dashoffset: -2; } }
+.temp-cable { fill: none; stroke: #fff; stroke-width: 0.35; stroke-dasharray: 0.8 0.5; pointer-events: none; }
+
+/* Panel */
+.tabs { display: flex; border-bottom: 1px solid var(--line); }
+.tab { flex: 1; background: none; border: 0; padding: 11px 4px; color: var(--ink3); border-bottom: 2px solid transparent; font-size: 13px; }
+.tab.on { color: var(--ink); border-bottom-color: var(--cyan); }
+.tab .n { font-size: 10px; padding: 1px 5px; border-radius: 99px; margin-left: 3px; background: var(--bg3); }
+.tab .n.r { background: var(--red); color: #fff; } .tab .n.y { background: var(--yellow); color: #000; }
+.pane { overflow-y: auto; padding: 12px; flex: 1; }
+.summary { display: flex; gap: 8px; margin-bottom: 12px; }
+.sum { flex: 1; border: 1px solid var(--line); border-radius: 10px; padding: 8px; text-align: center; background: var(--bg3); }
+.sum b { display: block; font-size: 22px; }
+.sum.r b { color: var(--red); } .sum.y b { color: var(--yellow); } .sum.g b { color: var(--green); }
+.sum span { font-size: 11px; color: var(--ink3); }
+.issue { border: 1px solid var(--line); border-left: 4px solid; border-radius: 9px; padding: 9px 11px; margin-bottom: 8px; background: var(--bg3); cursor: pointer; }
+.issue.red { border-left-color: var(--red); } .issue.yellow { border-left-color: var(--yellow); }
+.issue.green { border-left-color: var(--green); } .issue.info { border-left-color: var(--info); }
+.issue h4 { margin: 0 0 3px; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+.issue p { margin: 0; color: var(--ink2); font-size: 12.5px; line-height: 1.45; }
+.issue .tip { margin-top: 5px; color: var(--ink); font-size: 12px; }
+.issue .fix { margin-top: 7px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
+.dot.red { background: var(--red); box-shadow: 0 0 6px var(--red); } .dot.yellow { background: var(--yellow); box-shadow: 0 0 6px var(--yellow); }
+.dot.green { background: var(--green); box-shadow: 0 0 6px var(--green); } .dot.info { background: var(--info); }
+.muted { color: var(--ink3); font-size: 12px; line-height: 1.5; }
+.toggle-row { display: flex; align-items: center; gap: 6px; margin: 8px 0 10px; font-size: 12px; color: var(--ink3); }
+table.list { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.list th { text-align: left; color: var(--ink3); font-weight: 500; font-size: 11px; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+table.list td { padding: 8px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
+.sheet { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; background: var(--bg3); }
+.sheet h4 { margin: 0 0 2px; font-size: 14px; }
+.sheet .mk { font-size: 11px; color: var(--ink3); margin-bottom: 6px; }
+.sheet .ln { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 5px 0; border-top: 1px dashed var(--line); font-size: 12.5px; }
+.sheet .ln .v { font-family: var(--mono); color: var(--cyan); text-align: right; }
+.sheet .ln .m { grid-column: 1 / -1; font-size: 11px; color: var(--ink3); }
+.sheet .ln.warn .v { color: var(--yellow); font-family: var(--font); text-align: left; grid-column: 1 / -1; }
+.unchecked { font-size: 10px; color: var(--yellow); border: 1px solid rgba(250,204,21,.35); border-radius: 4px; padding: 0 4px; margin-left: 6px; vertical-align: middle; }
+.insp h3 { margin: 0; font-size: 17px; }
+.insp .mk { color: var(--ink3); font-size: 12px; margin-bottom: 10px; }
+.insp .art { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px; margin-bottom: 12px; }
+.insp .art svg { width: 100%; height: 120px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.row label { color: var(--ink2); }
+.row select { background: var(--bg); border: 1px solid var(--line2); border-radius: 6px; padding: 4px 6px; color: var(--ink); }
+.sw { position: relative; width: 38px; height: 21px; border-radius: 99px; background: var(--line2); border: 0; flex: none; }
+.sw::after { content: ''; position: absolute; left: 3px; top: 3px; width: 15px; height: 15px; border-radius: 50%; background: #cbd5e1; transition: left .15s; }
+.sw.on { background: var(--cyan2); } .sw.on::after { left: 20px; background: var(--cyan); }
+.chs { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin-top: 6px; }
+.chs button { padding: 4px 0; border-radius: 5px; border: 1px solid var(--line2); background: var(--bg); font-family: var(--mono); font-size: 11px; color: var(--ink3); }
+.chs button.on { background: rgba(34,211,238,.15); color: var(--cyan); border-color: var(--cyan2); }
+.matrix { border-collapse: collapse; margin-top: 6px; font-size: 11px; font-family: var(--mono); }
+.matrix th, .matrix td { padding: 3px 5px; text-align: center; }
+.matrix th { color: var(--ink3); font-weight: 400; }
+.matrix input { accent-color: var(--cyan); }
+.ports-list { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 10px; }
+.actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+
+.mobile-nav { display: none; }
+.sheet-close { display: none; }
+#printout { display: none; }
+
+@media (max-width: 900px) {
+  html, body { font-size: 15px; }
+  .app { grid-template-rows: auto 1fr auto; }
+  .top { padding: 6px 8px; gap: 6px; }
+  .top .setup-name, .top .hide-m { display: none; }
+  .layout { grid-template-columns: 1fr; position: relative; }
+  .lib, .panel { position: absolute; left: 0; right: 0; bottom: 0; height: 62%; z-index: 30; border: 0; border-top: 1px solid var(--line2); border-radius: 16px 16px 0 0; transform: translateY(calc(100% + 120px)); visibility: hidden; transition: transform .25s ease, visibility 0s linear .25s; box-shadow: 0 -20px 50px rgba(0,0,0,.6); }
+  .lib.open, .panel.open { transform: none; visibility: visible; transition: transform .25s ease; }
+  .panel .tabs { padding-right: 92px; }
+  .lib .lib-head { padding-right: 96px; }
+  .top .field { font-size: 0; gap: 0; }
+  .top .field select { font-size: 14px; }
+  .sheet-close { display: block; position: absolute; right: 8px; top: 6px; z-index: 2; }
+  .mobile-nav { display: flex; border-top: 1px solid var(--line); background: var(--bg2); }
+  .mobile-nav button { flex: 1; background: none; border: 0; padding: 10px 2px 12px; color: var(--ink3); font-size: 12px; }
+  .mobile-nav button.on { color: var(--cyan); }
+  .mobile-nav .n { font-size: 10px; background: var(--red); color: #fff; border-radius: 99px; padding: 0 5px; margin-left: 3px; }
+  .stage-hint { display: none; }
+}
+
+@media print {
+  html, body { overflow: visible; height: auto; background: #fff; color: #000; }
+  .app { display: none; }
+  #printout { display: block; padding: 10mm; font-family: var(--font); }
+  #printout h1 { font-size: 20px; margin: 0 0 4px; }
+  #printout h2 { font-size: 15px; margin: 18px 0 6px; border-bottom: 1px solid #999; }
+  #printout table { border-collapse: collapse; width: 100%; font-size: 11px; }
+  #printout td, #printout th { border-bottom: 1px solid #ccc; padding: 4px; text-align: left; vertical-align: top; }
+  #printout .p-sheet { break-inside: avoid; border: 1px solid #aaa; border-radius: 6px; padding: 6px 8px; margin: 6px 0; font-size: 11px; }
+  #printout svg { width: 100%; height: auto; max-height: 120mm; }
+}
+
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
+<div class="app">
+  <header class="top">
+    <div class="logo">W1R3D<small>DAWLESS SETUP PLANNER</small></div>
+    <input class="setup-name" id="setupName" aria-label="Name des Setups">
+    <label class="field">Taktgeber <select id="master"></select></label>
+    <label class="field hide-m">Tisch <input type="number" id="tw" min="30" step="10"> × <input type="number" id="td" min="20" step="10"> cm</label>
+    <div class="spacer"></div>
+    <button class="btn ghost hide-m" id="undo" title="Rückgängig (Strg+Z)">↶</button>
+    <div class="menu-wrap">
+      <button class="btn" id="menuBtn">Setup ▾</button>
+      <div class="menu" id="menu">
+        <button data-a="new">Neues leeres Setup</button>
+        <button data-a="example">Beispiel-Setup laden</button>
+        <button data-a="share">Link zum Teilen kopieren</button>
+        <button data-a="export">Als Datei speichern</button>
+        <button data-a="import">Datei öffnen …</button>
+        <button data-a="print">Drucken / PDF (Plan, Kabel, Zettel)</button>
+      </div>
+    </div>
+    <input type="file" id="file" accept=".json,application/json" hidden>
+  </header>
+  <main class="layout">
+    <aside class="lib" id="lib">
+      <button class="btn small sheet-close">Schließen</button>
+      <div class="lib-head">
+        <input class="search" id="search" type="search" placeholder="Synth suchen … z. B. Digitakt, volca, Moog">
+        <div class="chips" id="chips"></div>
+      </div>
+      <div class="lib-list" id="libList"></div>
+    </aside>
+    <section class="stage" id="stage">
+      <svg id="board" xmlns="http://www.w3.org/2000/svg"><g id="layer"></g></svg>
+      <div class="empty-hint" id="emptyHint"><div><b>Dein Tisch ist leer</b>Zieh links Geräte auf den Tisch oder tipp sie an. Dann eine Buchse antippen und zur nächsten ziehen – fertig ist das Kabel.</div></div>
+      <button class="btn play" id="play">▶ Start</button>
+      <div class="toast" id="toast"></div>
+      <div class="stage-hint">Ziehen = verschieben · Buchse → Buchse = Kabel · Mausrad = Zoom · leere Fläche ziehen = Ansicht schieben</div>
+      <div class="stage-tools"><button class="btn small" id="zout">−</button><button class="btn small" id="zfit">Alles</button><button class="btn small" id="zin">+</button></div>
+    </section>
+    <aside class="panel" id="panel">
+      <button class="btn small sheet-close">Schließen</button>
+      <div class="tabs" id="tabs"></div>
+      <div class="pane" id="pane"></div>
+    </aside>
+  </main>
+  <nav class="mobile-nav">
+    <button data-m="lib">Geräte</button>
+    <button data-m="board" class="on">Tisch</button>
+    <button data-m="check" id="mnavCheck">Prüfung</button>
+    <button data-m="cables">Kabel</button>
+    <button data-m="sheets">Zettel</button>
+  </nav>
+</div>
+<div id="printout"></div>
+<script>
+/* W1R3D – Geräte-Datenbank
+ *
+ * Jede Zeile: [Hersteller, Name, Typ, Breite cm, Tiefe cm, Anschlüsse, Farbe, Optionen]
+ *
+ * Anschluss-Kürzel (durch Leerzeichen getrennt, "*n" = Anzahl):
+ *   i   MIDI In (DIN)          o   MIDI Out (DIN)        t   MIDI Thru (DIN)
+ *   ot  Out/Thru umschaltbar (DIN)
+ *   ai ao at aot   dasselbe als 3,5-mm-TRS Typ A
+ *   bi bo bt bot   dasselbe als 3,5-mm-TRS Typ B
+ *   u   USB (Gerät, braucht einen USB-Host)
+ *   h   USB-Host-Buchse (hier kann ein USB-MIDI-Gerät rein)
+ *
+ * Typen: synth (Desktop/Modul), keys (Keyboard-Synth), drum, groove (Groovebox/Sampler),
+ *        seq (Sequencer), ctrl (Controller ohne Klang), hub, thru, merge, usbhub
+ *
+ * Optionen: c  Clock ('sr' senden+empfangen, 'r' nur empfangen, 's' nur senden, '-' keine)
+ *           th 'soft' = Soft-Thru einstellbar (Out kann Eingang weiterleiten)
+ *           seq true = eigener Sequencer/Arp (braucht Clock, um synchron zu laufen)
+ *           nt true = sendet Noten   rx true = spielt empfangene Noten   ch = Standard-Empfangskanal
+ *           tr = Anzahl Sende-Spuren   k = Tasten   q = Eigenheiten   ok = Anschlüsse geprüft
+ *           mc/mk/mt = Menüpfade für Kanal / Clock / Thru
+ *
+ * Maße sind ungefähre Werte. Alles ohne ok:1 ist noch nicht mit dem Handbuch abgeglichen.
+ */
+(function (root) {
+  const ELEKTRON = {
+    c: 'sr', mc: 'SETTINGS › MIDI CONFIG › CHANNELS', mk: 'SETTINGS › MIDI CONFIG › SYNC',
+    mt: 'SETTINGS › MIDI CONFIG › PORT CONFIG', ok: 1
+  };
+  const VOLCA = { c: 'r', seq: true, rx: true, q: ['Nur MIDI In – muss am Ende einer Kette stehen.', 'MIDI-Kanal wird beim Einschalten eingestellt (siehe Handbuch).'], ok: 1 };
+  const BOUTIQUE = { c: 'sr', seq: true };
+
+  const RAW = [
+    // ---------- Elektron ----------
+    ['Elektron', 'Digitakt II', 'groove', 21.5, 17.6, 'i o t u', '#3b3c40', { ...ELEKTRON, tr: 16 }],
+    ['Elektron', 'Digitakt', 'groove', 21.5, 17.6, 'i o t u', '#2f3034', { ...ELEKTRON, tr: 8 }],
+    ['Elektron', 'Digitone II', 'groove', 21.5, 17.6, 'i o t u', '#34363c', { ...ELEKTRON, tr: 16 }],
+    ['Elektron', 'Digitone', 'groove', 21.5, 17.6, 'i o t u', '#2c2e33', { ...ELEKTRON, tr: 8 }],
+    ['Elektron', 'Syntakt', 'groove', 21.5, 17.6, 'i o t u', '#3a3a3a', { ...ELEKTRON, tr: 12 }],
+    ['Elektron', 'Analog Four MKII', 'groove', 34, 18, 'i o t u', '#2a2b2e', { ...ELEKTRON, tr: 4 }],
+    ['Elektron', 'Analog Rytm MKII', 'groove', 34, 18, 'i o t u', '#2a2b2e', { ...ELEKTRON, tr: 1 }],
+    ['Elektron', 'Octatrack MKII', 'groove', 34, 18, 'i o t u', '#25262a', { ...ELEKTRON, tr: 8 }],
+    ['Elektron', 'Tonverk', 'groove', 34, 18, 'i o t u', '#3d3e42', { ...ELEKTRON, tr: 8, ok: 0 }],
+    ['Elektron', 'Model:Samples', 'groove', 26, 18, 'ai ao u', '#d8d8d4', { c: 'sr', tr: 6 }],
+    ['Elektron', 'Model:Cycles', 'groove', 26, 18, 'ai ao u', '#d8d8d4', { c: 'sr', tr: 6 }],
+
+    // ---------- Korg ----------
+    ['Korg', 'minilogue xd', 'keys', 50, 30, 'i o u', '#2b2b2d', { k: 37, mc: 'GLOBAL EDIT › MIDI Ch', mk: 'GLOBAL EDIT › Clock Source', q: ['Kein MIDI Thru – leitet nichts weiter.'], ok: 1 }],
+    ['Korg', 'minilogue xd module', 'synth', 42, 24, 'i o u', '#2b2b2d', { seq: true, ok: 1 }],
+    ['Korg', 'monologue', 'keys', 35, 27, 'i o u', '#3a3a40', { k: 25, seq: true }],
+    ['Korg', 'prologue 8', 'keys', 79, 34, 'i o u', '#3b3b3e', { k: 49 }],
+    ['Korg', 'prologue 16', 'keys', 97, 34, 'i o u', '#3b3b3e', { k: 61 }],
+    ['Korg', 'opsix mkII', 'keys', 57, 34, 'i o u', '#2c2c30', { k: 37, seq: true }],
+    ['Korg', 'opsix module', 'synth', 40, 25, 'i o u', '#2c2c30', { seq: true }],
+    ['Korg', 'wavestate mkII', 'keys', 57, 34, 'i o u', '#2c2c30', { k: 37, seq: true }],
+    ['Korg', 'wavestate module', 'synth', 40, 25, 'i o u', '#2c2c30', { seq: true }],
+    ['Korg', 'modwave mkII', 'keys', 57, 34, 'i o u', '#2c2c30', { k: 37, seq: true }],
+    ['Korg', 'modwave module', 'synth', 40, 25, 'i o u', '#2c2c30', { seq: true }],
+    ['Korg', 'multi/poly', 'keys', 66, 35, 'i o u', '#2a2a2a', { k: 37, seq: true }],
+    ['Korg', 'multi/poly module', 'synth', 45, 26, 'i o u', '#2a2a2a', { seq: true }],
+    ['Korg', 'microKORG 2', 'keys', 53, 24, 'i o u', '#2b2b2b', { k: 37, seq: true }],
+    ['Korg', 'MS-20 mini', 'keys', 49, 28, 'i', '#2a2a2a', { k: 37, c: '-', nt: false }],
+    ['Korg', 'KingKORG NEO', 'keys', 57, 32, 'i o u', '#2c2c30', { k: 37 }],
+    ['Korg', 'Nautilus 61', 'keys', 102, 35, 'i o t u', '#2a2a2a', { k: 61, seq: true }],
+    ['Korg', 'drumlogue', 'drum', 34, 23, 'i o u', '#303034', { c: 'sr' }],
+    ['Korg', 'NTS-1 digital kit mkII', 'synth', 13, 9, 'ai ao u', '#d0d0d0', { seq: true }],
+    ['Korg', 'SQ-64', 'seq', 34, 15, 'i o u', '#2b2b2b', { tr: 4 }],
+    ['Korg', 'volca keys', 'synth', 19.3, 11.5, 'i', '#c9c9c4', { ...VOLCA }],
+    ['Korg', 'volca bass', 'synth', 19.3, 11.5, 'i', '#c9c9c4', { ...VOLCA }],
+    ['Korg', 'volca beats', 'drum', 19.3, 11.5, 'i', '#c9c9c4', { ...VOLCA, ch: 10 }],
+    ['Korg', 'volca fm2', 'synth', 19.3, 11.5, 'i', '#c9c9c4', { ...VOLCA }],
+    ['Korg', 'volca sample2', 'drum', 19.3, 11.5, 'i u', '#c9c9c4', { ...VOLCA, ok: 0, ch: 10 }],
+    ['Korg', 'volca drum', 'drum', 19.3, 11.5, 'i', '#c9c9c4', { ...VOLCA, ch: 10 }],
+    ['Korg', 'volca modular', 'synth', 19.3, 11.5, 'i', '#c9c9c4', { ...VOLCA }],
+    ['Korg', 'volca nubass', 'synth', 19.3, 11.5, 'i', '#c9c9c4', { ...VOLCA }],
+    ['Korg', 'volca kick', 'drum', 19.3, 11.5, 'i', '#c9c9c4', { ...VOLCA, ch: 10 }],
+
+    // ---------- Roland ----------
+    ['Roland', 'TR-8S', 'drum', 40, 26, 'i o u', '#1e1e1f', { c: 'sr', th: 'soft', ch: 10, ok: 1 }],
+    ['Roland', 'TR-6S', 'drum', 27, 17, 'ai ao u', '#1e1e1f', { c: 'sr', ch: 10 }],
+    ['Roland', 'TR-1000', 'drum', 60, 30, 'i o t u', '#2a2a2a', { c: 'sr', ch: 10 }],
+    ['Roland', 'MC-707', 'groove', 43, 27, 'i o u', '#1d1d1e', { c: 'sr', th: 'soft', tr: 8 }],
+    ['Roland', 'MC-101', 'groove', 19, 13, 'ai ao u', '#1d1d1e', { c: 'sr', tr: 4 }],
+    ['Roland', 'SP-404MKII', 'groove', 18, 27, 'u', '#2a2a2a', { c: 'sr' }],
+    ['Roland', 'S-1', 'synth', 30, 13, 'ai ao u', '#d4d4d0', { ...BOUTIQUE }],
+    ['Roland', 'T-8', 'drum', 30, 13, 'ai ao u', '#d4d4d0', { ...BOUTIQUE, ch: 10 }],
+    ['Roland', 'J-6', 'synth', 30, 13, 'ai ao u', '#d4d4d0', { ...BOUTIQUE }],
+    ['Roland', 'JU-06A', 'synth', 30, 13, 'i o u', '#2a2a2a', { ...BOUTIQUE }],
+    ['Roland', 'JX-08', 'synth', 30, 13, 'i o u', '#2a2a2a', { ...BOUTIQUE }],
+    ['Roland', 'SH-01A', 'synth', 30, 13, 'i o u', '#2a2a2a', { ...BOUTIQUE }],
+    ['Roland', 'JD-08', 'synth', 30, 13, 'i o u', '#2a2a2a', { ...BOUTIQUE }],
+    ['Roland', 'SH-4d', 'synth', 42, 26, 'i o u', '#262628', { seq: true }],
+    ['Roland', 'GAIA 2', 'keys', 98, 31, 'i o u', '#262628', { k: 37 }],
+    ['Roland', 'JUNO-X', 'keys', 101, 35, 'i o u', '#2a2a2a', { k: 61 }],
+    ['Roland', 'JUPITER-X', 'keys', 120, 41, 'i o u', '#2a2a2a', { k: 61 }],
+    ['Roland', 'JUPITER-Xm', 'keys', 79, 30, 'i o u', '#2a2a2a', { k: 37 }],
+    ['Roland', 'FANTOM-06', 'keys', 101, 30, 'i o u', '#262628', { k: 61, seq: true }],
+    ['Roland', 'System-8', 'keys', 101, 37, 'i o u', '#1d1d1e', { k: 49 }],
+
+    // ---------- Behringer ----------
+    ['Behringer', 'TD-3', 'synth', 32, 19, 'i ot u', '#b9b9b5', { c: 'sr', seq: true, ok: 1 }],
+    ['Behringer', 'TD-3-MO', 'synth', 32, 19, 'i ot u', '#b9b9b5', { c: 'sr', seq: true }],
+    ['Behringer', 'RD-6', 'drum', 32, 19, 'i ot u', '#b9b9b5', { c: 'sr', ch: 10 }],
+    ['Behringer', 'RD-8 MKII', 'drum', 50, 26, 'i o t u', '#2a2a2a', { c: 'sr', ch: 10 }],
+    ['Behringer', 'RD-9', 'drum', 50, 26, 'i o t u', '#9a9a96', { c: 'sr', ch: 10 }],
+    ['Behringer', 'LM Drum', 'drum', 46, 26, 'i o t u', '#2a2a2a', { c: 'sr', ch: 10 }],
+    ['Behringer', 'Crave', 'synth', 42, 13.6, 'i u', '#1f1f21', { c: 'sr', seq: true, ok: 1 }],
+    ['Behringer', 'Model D', 'synth', 42, 13.6, 'i t u', '#1f1f21', { c: '-', ok: 1, q: ['Kein MIDI Out – nur In und Thru.'] }],
+    ['Behringer', 'Poly D', 'keys', 75, 36, 'i o t u', '#2a2a2a', { k: 37, seq: true }],
+    ['Behringer', 'Pro-1', 'synth', 42, 13.6, 'i t u', '#1f1f21', { seq: true }],
+    ['Behringer', 'Pro-800', 'synth', 42, 13.6, 'i o t u', '#1f1f21', { seq: true }],
+    ['Behringer', 'Pro-16', 'keys', 90, 36, 'i o t u', '#2a2a2a', { k: 61, seq: true }],
+    ['Behringer', 'Neutron', 'synth', 42, 13.6, 'i t u', '#1f1f21', {}],
+    ['Behringer', 'K-2 MKII', 'synth', 42, 13.6, 'i t u', '#1f1f21', {}],
+    ['Behringer', 'MS-1 MKII', 'keys', 57, 30, 'i o u', '#2a2a2a', { k: 32, seq: true }],
+    ['Behringer', 'MS-5', 'synth', 42, 13.6, 'i t u', '#1f1f21', {}],
+    ['Behringer', '2600', 'synth', 80, 34, 'i t u', '#2a2a2a', {}],
+    ['Behringer', 'Odyssey', 'keys', 66, 33, 'i o t u', '#2a2a2a', { k: 37, seq: true }],
+    ['Behringer', 'DeepMind 12', 'keys', 100, 38, 'i o t u', '#2a2a2a', { k: 49, seq: true }],
+    ['Behringer', 'UB-Xa', 'keys', 100, 40, 'i o t u', '#2a2a2a', { k: 61 }],
+    ['Behringer', 'MonoPoly', 'keys', 75, 36, 'i o t u', '#2a2a2a', { k: 37 }],
+    ['Behringer', 'Wasp Deluxe', 'synth', 42, 13.6, 'i t u', '#e8e3d0', {}],
+    ['Behringer', 'Spice', 'synth', 42, 13.6, 'i t u', '#1f1f21', { seq: true }],
+    ['Behringer', 'Edge', 'drum', 42, 13.6, 'i t u', '#1f1f21', { c: 'sr', seq: true }],
+    ['Behringer', 'Grind', 'synth', 42, 13.6, 'i t u', '#1f1f21', { seq: true }],
+    ['Behringer', 'Proton', 'synth', 42, 13.6, 'i t u', '#1f1f21', {}],
+    ['Behringer', 'Toro', 'synth', 42, 13.6, 'i t u', '#1f1f21', {}],
+    ['Behringer', 'JT-4000 Micro', 'synth', 20, 12, 'i u', '#2a2a2a', {}],
+    ['Behringer', 'Swing', 'ctrl', 48, 14, 'i o u', '#2a2a2a', { c: 'sr', seq: true, k: 32, tr: 1 }],
+
+    // ---------- Arturia ----------
+    ['Arturia', 'MicroFreak', 'keys', 31, 21, 'ai ao u', '#f2f2ee', { k: 25, seq: true }],
+    ['Arturia', 'MiniFreak', 'keys', 59, 26, 'ai ao u', '#2a2a2a', { k: 37, seq: true }],
+    ['Arturia', 'MiniBrute 2', 'keys', 64, 35, 'i o u', '#2a2a2a', { k: 25, seq: true }],
+    ['Arturia', 'MiniBrute 2S', 'synth', 64, 30, 'i o u', '#2a2a2a', { seq: true }],
+    ['Arturia', 'MicroBrute', 'keys', 46, 24, 'i u', '#2a2a2a', { k: 25, seq: true }],
+    ['Arturia', 'PolyBrute 12', 'keys', 100, 40, 'i o t u', '#2a2a2a', { k: 61, seq: true }],
+    ['Arturia', 'DrumBrute Impact', 'drum', 40, 21, 'i o u', '#2a2a2a', { c: 'sr', ch: 10 }],
+    ['Arturia', 'KeyStep', 'ctrl', 48.5, 14, 'i o u', '#e9e9e5', { c: 'sr', seq: true, th: 'soft', k: 32, tr: 1 }],
+    ['Arturia', 'KeyStep 37', 'ctrl', 56, 18, 'i o u', '#2a2a2a', { c: 'sr', seq: true, k: 37, tr: 1 }],
+    ['Arturia', 'KeyStep mk2', 'ctrl', 48.5, 14, 'i o u', '#2a2a2a', { c: 'sr', seq: true, k: 32, tr: 1 }],
+    ['Arturia', 'KeyStep Pro', 'ctrl', 77, 28, 'i o ot u', '#2a2a2a', { c: 'sr', seq: true, k: 37, tr: 4 }],
+    ['Arturia', 'BeatStep Pro', 'seq', 41, 15, 'i o u', '#2a2a2a', { c: 'sr', th: 'soft', tr: 3 }],
+    ['Arturia', 'MiniLab 3', 'ctrl', 35, 21, 'u', '#2a2a2a', { c: '-', k: 25 }],
+
+    // ---------- Novation ----------
+    ['Novation', 'Circuit Tracks', 'groove', 24, 18, 'ai aot u', '#1d1d1e', { c: 'sr', tr: 4, ok: 1 }],
+    ['Novation', 'Circuit Rhythm', 'groove', 24, 18, 'ai aot u', '#1d1d1e', { c: 'sr', tr: 1 }],
+    ['Novation', 'Bass Station II', 'keys', 56, 30, 'i o u', '#2a2a2a', { k: 25, seq: true, ok: 1 }],
+    ['Novation', 'Peak', 'synth', 46, 26, 'i o t u', '#2a2a2a', { seq: true }],
+    ['Novation', 'Summit', 'keys', 91, 37, 'i o t u', '#2a2a2a', { k: 61, seq: true }],
+    ['Novation', 'Launchpad Pro mk3', 'ctrl', 28, 26, 'ai ao at u', '#1d1d1e', { c: 'sr', seq: true, tr: 4 }],
+    ['Novation', 'SL MkIII 49', 'ctrl', 82, 33, 'i o ot u', '#1d1d1e', { c: 'sr', seq: true, k: 49, tr: 8 }],
+    ['Novation', 'Launchkey 37 MK4', 'ctrl', 56, 25, 'ao u', '#1d1d1e', { c: 's', seq: true, k: 37, tr: 1 }],
+
+    // ---------- Sequential / Oberheim ----------
+    ['Sequential', 'Take 5', 'keys', 69, 30, 'i o t u', '#2a2a2a', { k: 44, seq: true, ok: 1 }],
+    ['Sequential', 'Prophet-5 Rev4', 'keys', 95, 38, 'i o t u', '#5a3a26', { k: 61, ok: 1 }],
+    ['Sequential', 'Prophet-6', 'keys', 95, 38, 'i o t u', '#2a2a2a', { k: 49, seq: true, ok: 1 }],
+    ['Sequential', 'Prophet Rev2', 'keys', 85, 34, 'i o t u', '#2a2a2a', { k: 61, seq: true, ok: 1 }],
+    ['Sequential', 'Trigon-6', 'keys', 95, 38, 'i o t u', '#2a2a2a', { k: 49, seq: true }],
+    ['Sequential', 'Pro 3', 'keys', 66, 33, 'i o t u', '#2a2a2a', { k: 37, seq: true }],
+    ['Sequential', 'Fourm', 'keys', 49, 24, 'i o u', '#2a2a2a', { k: 37, seq: true }],
+    ['Sequential', 'Teo-5', 'keys', 74, 32, 'i o t u', '#2a2a2a', { k: 44, seq: true }],
+    ['Oberheim', 'OB-6', 'keys', 95, 38, 'i o t u', '#2a2a2a', { k: 49, seq: true, ok: 1 }],
+    ['Oberheim', 'OB-X8', 'keys', 105, 40, 'i o t u', '#2a2a2a', { k: 61 }],
+
+    // ---------- Moog ----------
+    ['Moog', 'Grandmother', 'keys', 63, 36, 'i o t u', '#e9e4d6', { k: 32, seq: true, ok: 1 }],
+    ['Moog', 'Matriarch', 'keys', 87, 37, 'i o t u', '#e9e4d6', { k: 49, seq: true, ok: 1 }],
+    ['Moog', 'Muse', 'keys', 95, 38, 'i o t u', '#2a2a2a', { k: 61, seq: true }],
+    ['Moog', 'Subsequent 37', 'keys', 74, 37, 'i o t u', '#2a2a2a', { k: 37, seq: true, ok: 1 }],
+    ['Moog', 'Subsequent 25', 'keys', 54, 33, 'i o u', '#2a2a2a', { k: 25 }],
+    ['Moog', 'Messenger', 'keys', 54, 30, 'i o u', '#2a2a2a', { k: 32, seq: true }],
+    ['Moog', 'Mother-32', 'synth', 32, 13, 'i', '#2a2a2a', { seq: true, c: 'r' }],
+    ['Moog', 'Labyrinth', 'synth', 32, 13, 'ai', '#2a2a2a', { seq: true, c: 'r' }],
+
+    // ---------- ASM ----------
+    ['ASM', 'Hydrasynth Desktop', 'synth', 39, 23, 'i ot u', '#1f1f21', { seq: true, ok: 1 }],
+    ['ASM', 'Hydrasynth Explorer', 'keys', 54, 23, 'ai ao u', '#1f1f21', { k: 37, seq: true }],
+    ['ASM', 'Hydrasynth Keyboard', 'keys', 85, 34, 'i o t u', '#1f1f21', { k: 49, seq: true }],
+    ['ASM', 'Hydrasynth Deluxe', 'keys', 101, 36, 'i o t u', '#1f1f21', { k: 61, seq: true }],
+
+    // ---------- Waldorf / Nord / Yamaha ----------
+    ['Waldorf', 'Blofeld Desktop', 'synth', 30, 18, 'i o u', '#d8d8d4', { seq: true }],
+    ['Waldorf', 'Iridium Core', 'synth', 45, 27, 'i o t u', '#2a2a2a', { seq: true }],
+    ['Waldorf', 'Iridium Keyboard', 'keys', 90, 40, 'i o t u', '#2a2a2a', { k: 49, seq: true }],
+    ['Waldorf', 'M', 'synth', 60, 30, 'i o t u', '#2a2a2a', { seq: true }],
+    ['Nord', 'Lead A1', 'keys', 90, 30, 'i o u', '#b8282a', { k: 49, seq: true }],
+    ['Nord', 'Lead 4', 'keys', 92, 30, 'i o u', '#b8282a', { k: 49, seq: true }],
+    ['Nord', 'Wave 2', 'keys', 92, 30, 'i o u', '#b8282a', { k: 61, seq: true }],
+    ['Nord', 'Drum 3P', 'drum', 37, 28, 'i o u', '#b8282a', { c: 'sr', ch: 10 }],
+    ['Yamaha', 'MODX6+', 'keys', 102, 30, 'i o u', '#2a2a2a', { k: 61, seq: true }],
+    ['Yamaha', 'MONTAGE M6', 'keys', 105, 40, 'i o t u', '#2a2a2a', { k: 61, seq: true }],
+    ['Yamaha', 'SEQTRAK', 'groove', 39, 9, 'ao u', '#e8e8e4', { c: 'sr', tr: 11 }],
+
+    // ---------- Kleinere Hersteller ----------
+    ['Dreadbox', 'Nymphes', 'synth', 32, 14, 'ai u', '#2a2a2a', {}],
+    ['Dreadbox', 'Typhon', 'synth', 17, 12, 'ai ao u', '#2a2a2a', { seq: true }],
+    ['Black Corporation', "Deckard's Dream MKII", 'synth', 48, 26, 'i o t u', '#2a2a2a', {}],
+    ['Erica Synths', 'Perkons HD-01', 'drum', 46, 28, 'i o t u', '#2a2a2a', { c: 'sr', ch: 10 }],
+    ['Erica Synths', 'Bassline DB-01', 'synth', 30, 19, 'i o t u', '#2a2a2a', { c: 'sr', seq: true }],
+    ['Erica Synths', 'LXR-02', 'drum', 40, 21, 'i o u', '#2a2a2a', { c: 'sr', ch: 10 }],
+    ['Erica Synths', 'Syntrx II', 'synth', 46, 28, 'i o u', '#2a2a2a', { seq: true }],
+    ['Modal', 'Argon8', 'keys', 75, 31, 'i o t u', '#2a2a2a', { k: 37, seq: true }],
+    ['Modal', 'Cobalt8', 'keys', 75, 31, 'i o t u', '#2a2a2a', { k: 37, seq: true }],
+    ['UDO', 'Super 6', 'keys', 100, 40, 'i o t u', '#2a2a2a', { k: 49, seq: true }],
+    ['Groove Synthesis', '3rd Wave', 'keys', 105, 45, 'i o t u', '#2a2a2a', { k: 61, seq: true }],
+    ['Make Noise', '0-Coast', 'synth', 25, 13, 'ai', '#2a2a2a', { c: 'r', seq: true }],
+    ['1010music', 'blackbox', 'groove', 18, 13, 'ai ao u', '#1d1d1e', { c: 'sr', tr: 4 }],
+    ['Teenage Engineering', 'OP-1 field', 'groove', 29, 10, 'u h', '#d8d8d4', { c: 'sr', tr: 4 }],
+    ['Teenage Engineering', 'OP-XY', 'groove', 29, 10, 'ai ao u h', '#d8d8d4', { c: 'sr', tr: 8 }],
+    ['Teenage Engineering', 'EP-133 K.O. II', 'groove', 24, 19, 'ai ao u', '#d8d8d4', { c: 'sr', tr: 4 }],
+    ['Polyend', 'Tracker+', 'groove', 22, 15, 'ai ao u', '#1d1d1e', { c: 'sr', tr: 8 }],
+    ['Polyend', 'Play+', 'groove', 33, 22, 'ai ao u', '#1d1d1e', { c: 'sr', tr: 16 }],
+    ['Polyend', 'Synth', 'synth', 33, 22, 'ai ao u', '#1d1d1e', { seq: true }],
+    ['Akai', 'MPC One+', 'groove', 27, 30, 'ai ao u h', '#2a2a2a', { c: 'sr', th: 'soft', tr: 8, ok: 1 }],
+    ['Akai', 'MPC Live III', 'groove', 41, 26, 'i o u h', '#2a2a2a', { c: 'sr', th: 'soft', tr: 8 }],
+    ['Akai', 'MPC XL', 'groove', 50, 35, 'i o u h', '#2a2a2a', { c: 'sr', th: 'soft', tr: 8 }],
+    ['Akai', 'MPC Key 37', 'groove', 60, 30, 'ai ao u h', '#2a2a2a', { c: 'sr', th: 'soft', k: 37, tr: 8 }],
+    ['Squarp', 'Hapax', 'seq', 44, 20, 'i*2 o*4 u h', '#e8e8e4', { c: 'sr', th: 'soft', tr: 8 }],
+    ['Squarp', 'Pyramid MK3', 'seq', 34, 18, 'i*2 o*2 u h', '#2a2a2a', { c: 'sr', th: 'soft', tr: 8 }],
+    ['Torso Electronics', 'T-1', 'seq', 26, 18, 'ai ao*2 u', '#2a2a2a', { c: 'sr', tr: 16 }],
+    ['OXI Instruments', 'OXI One MKII', 'seq', 30, 13, 'ai ao*2 u h', '#1d1d1e', { c: 'sr', tr: 8 }],
+    ['Sonicware', 'Liven XFM', 'synth', 30, 18, 'ai ao u', '#d8d8d4', { c: 'sr', seq: true }],
+
+    // ---------- MIDI-Verteiler ----------
+    ['Conductive Labs', 'MRCC', 'hub', 34, 12, 'i*4 o*4 h*3 u', '#1d1d1e', { c: '-', q: ['Routing-Matrix: welcher Eingang auf welchen Ausgang geht, wird am Gerät eingestellt.'] }],
+    ['Conductive Labs', 'MRCC 880', 'hub', 22, 9, 'i*8 o*8', '#1d1d1e', { c: '-' }],
+    ['iConnectivity', 'mioXM', 'hub', 22, 12, 'i*4 o*4 h u', '#2a2a2a', { c: '-' }],
+    ['Blokas', 'Midihub', 'hub', 11, 9, 'i*4 o*4 u', '#e8e8e4', { c: '-' }],
+    ['Kenton', 'Thru-5', 'thru', 12, 7, 'i t*5', '#2a2a2a', { c: '-' }],
+    ['Kenton', 'MIDI USB Host mk3', 'usbhub', 10, 6, 'h i o', '#2a2a2a', { c: '-' }],
+    ['Generisch', 'MIDI-Hub 4 × 4', 'hub', 20, 10, 'i*4 o*4 u', '#333338', { c: '-' }],
+    ['Generisch', 'MIDI-Thru-Box 1 → 4', 'thru', 12, 7, 'i t*4', '#333338', { c: '-' }],
+    ['Generisch', 'MIDI-Merger 2 → 1', 'merge', 10, 7, 'i*2 o', '#333338', { c: '-' }],
+    ['Generisch', 'USB-MIDI-Host-Hub (4 × USB)', 'usbhub', 14, 8, 'h*4 i o', '#333338', { c: '-' }],
+  ];
+
+  const TYPE_LABEL = {
+    synth: 'Synth (Desktop/Modul)', keys: 'Keyboard-Synth', drum: 'Drum Machine', groove: 'Groovebox/Sampler',
+    seq: 'Sequencer', ctrl: 'Controller', hub: 'MIDI-Hub', thru: 'Thru-Box', merge: 'MIDI-Merger', usbhub: 'USB-Host-Hub'
+  };
+
+  const TYPE_DEFAULTS = {
+    synth: { c: 'r', seq: false, nt: false, rx: true },
+    keys: { c: 'sr', seq: false, nt: true, rx: true, tr: 1 },
+    drum: { c: 'sr', seq: true, nt: false, rx: true, ch: 10 },
+    groove: { c: 'sr', seq: true, nt: true, rx: false, tr: 8 },
+    seq: { c: 'sr', seq: true, nt: true, rx: false, tr: 4 },
+    ctrl: { c: 'sr', seq: false, nt: true, rx: false, tr: 1 },
+    hub: { c: '-', router: true }, thru: { c: '-', router: true },
+    merge: { c: '-', router: true }, usbhub: { c: '-', router: true }
+  };
+
+  const PORT_TOKENS = {
+    i: { dir: 'in', con: 'din', label: 'In' }, o: { dir: 'out', con: 'din', label: 'Out' },
+    t: { dir: 'thru', con: 'din', label: 'Thru' }, ot: { dir: 'out', con: 'din', label: 'Out/Thru', sw: true },
+    ai: { dir: 'in', con: 'trs', trs: 'A', label: 'In' }, ao: { dir: 'out', con: 'trs', trs: 'A', label: 'Out' },
+    at: { dir: 'thru', con: 'trs', trs: 'A', label: 'Thru' }, aot: { dir: 'out', con: 'trs', trs: 'A', label: 'Out/Thru', sw: true },
+    bi: { dir: 'in', con: 'trs', trs: 'B', label: 'In' }, bo: { dir: 'out', con: 'trs', trs: 'B', label: 'Out' },
+    bt: { dir: 'thru', con: 'trs', trs: 'B', label: 'Thru' }, bot: { dir: 'out', con: 'trs', trs: 'B', label: 'Out/Thru', sw: true },
+    u: { dir: 'usb', con: 'usb', label: 'USB' }, h: { dir: 'host', con: 'usb', label: 'USB-Host' }
+  };
+  const LETTERS = 'ABCDEFGH';
+
+  function parsePorts(spec) {
+    const ports = [];
+    spec.split(/\s+/).filter(Boolean).forEach(tok => {
+      const [name, countStr] = tok.split('*');
+      const base = PORT_TOKENS[name];
+      if (!base) throw new Error('Unbekanntes Port-Kürzel: ' + tok);
+      const n = countStr ? parseInt(countStr, 10) : 1;
+      for (let k = 0; k < n; k++) {
+        const label = n > 1 ? `${base.label} ${base.dir === 'host' ? k + 1 : LETTERS[k]}` : base.label;
+        ports.push({ ...base, id: `${name}${n > 1 ? k + 1 : ''}`, label });
+      }
+    });
+    return ports;
+  }
+
+  function slug(s) {
+    return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  }
+
+  const DEVICES = RAW.map(([maker, name, type, w, d, ports, color, opt]) => {
+    const def = TYPE_DEFAULTS[type];
+    const o = { ...def, ...opt };
+    const c = o.c || '-';
+    return {
+      id: slug(maker + ' ' + name), maker, name, type, typeLabel: TYPE_LABEL[type],
+      w, d, color, ports: parsePorts(ports),
+      clock: { send: c.includes('s'), recv: c.includes('r') },
+      softThru: o.th === 'soft', seq: !!o.seq, notesOut: !!o.nt, rx: !!o.rx, ch: o.ch || 1,
+      tracks: o.tr || 1, keys: o.k || 0, router: !!def.router,
+      quirks: o.q || [], checked: !!o.ok,
+      menu: { ch: o.mc || null, clock: o.mk || null, thru: o.mt || null }
+    };
+  });
+
+  const BY_ID = Object.fromEntries(DEVICES.map(d => [d.id, d]));
+  const api = { DEVICES, BY_ID, TYPE_LABEL, parsePorts };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.W1R3D_DEVICES = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* W1R3D – Prüf-Engine
+ * Schickt virtuelle MIDI-Nachrichten (Clock/Transport und Noten) durch das geplante Setup
+ * und erklärt in Klartext, was ankommt, was nicht und warum.
+ * Reine Logik ohne Browser – läuft auch in Node (Tests).
+ */
+(function (root) {
+  const STD_LENGTHS = [30, 50, 100, 150, 200, 300, 500, 1000];
+
+  function portPos(item, dev, portId) {
+    const i = dev.ports.findIndex(p => p.id === portId);
+    const n = dev.ports.length;
+    return { x: item.x + dev.w * (i + 1) / (n + 1), y: item.y };
+  }
+
+  function defaultSettings(dev, existingItems, db) {
+    const hasMaster = existingItems.some(it => it.s.clockSend);
+    const s = {
+      clockSend: false,
+      rxCh: dev.ch || 1,
+      txCh: dev.notesOut ? Array.from({ length: Math.min(dev.tracks || 1, 16) }, (_, k) => k + 1) : [],
+      softThru: false, portMode: {}, localOff: false, matrix: null
+    };
+    // Erstes Gerät mit eigenem Sequencer und Clock-Ausgang wird automatisch Taktgeber
+    if (!hasMaster && dev.seq && dev.clock.send) s.clockSend = true;
+    return s;
+  }
+
+  function describeCon(p) {
+    if (p.con === 'din') return 'DIN';
+    if (p.con === 'trs') return `TRS Typ ${p.trs}`;
+    return p.dir === 'host' ? 'USB-Host' : 'USB';
+  }
+
+  /** Darf man diese zwei Buchsen verbinden? Liefert Richtung (from/to) oder einen Grund. */
+  function canConnect(a, pa, b, pb) {
+    if (a.uid === b.uid) return { ok: false, reason: 'Ein Gerät kann nicht mit sich selbst verbunden werden.' };
+    const usbA = pa.con === 'usb', usbB = pb.con === 'usb';
+    if (usbA !== usbB) return { ok: false, reason: 'USB passt nicht in eine MIDI-Buchse. Dafür brauchst du einen USB-Host-Adapter (z. B. Kenton MIDI USB Host).' };
+    if (usbA) {
+      // Host-Seite wird "to", damit die Richtung eindeutig gespeichert ist
+      if (pa.dir === 'host' && pb.dir === 'usb') return { ok: true, from: b, to: a };
+      return { ok: true, from: a, to: b };
+    }
+    const src = d => d === 'out' || d === 'thru';
+    if (src(pa.dir) && pb.dir === 'in') return { ok: true, from: a, to: b };
+    if (src(pb.dir) && pa.dir === 'in') return { ok: true, from: b, to: a };
+    if (pa.dir === 'in' && pb.dir === 'in') return { ok: false, reason: 'In an In geht nicht. Ein Kabel führt immer von einem Out (oder Thru) zu einem In.' };
+    return { ok: false, reason: 'Out an Out geht nicht. Ein Kabel führt immer von einem Out (oder Thru) zu einem In.' };
+  }
+
+  function analyze(state, db) {
+    const items = new Map(state.items.map(it => [it.uid, { it, dev: db.BY_ID[it.dev] }]));
+    const name = uid => items.get(uid) ? items.get(uid).dev.name : '?';
+    const portOf = (uid, pid) => items.get(uid).dev.ports.find(p => p.id === pid);
+    const issues = [];
+    const add = (level, title, text, extra = {}) => issues.push({ level, title, text, uids: [], cables: [], ...extra });
+
+    // ---------- Kabel prüfen ----------
+    const cableState = new Map(); // id -> { works, why }
+    const byPort = new Map(); // "uid|port" -> [cable]
+    for (const c of state.cables) {
+      if (!items.has(c.from.uid) || !items.has(c.to.uid)) continue;
+      const pf = portOf(c.from.uid, c.from.port), pt = portOf(c.to.uid, c.to.port);
+      if (!pf || !pt) continue;
+      let works = true;
+      if (pf.con === 'usb') {
+        if (pf.dir === 'usb' && pt.dir === 'usb') {
+          works = false;
+          add('red', 'USB ohne Host', `${name(c.from.uid)} und ${name(c.to.uid)} sind direkt per USB verbunden. Bei USB braucht eine Seite einen „Host“ – beide Geräte sind aber nur USB-Geräte. So fließt kein MIDI.`, { uids: [c.from.uid, c.to.uid], cables: [c.id], tip: 'Lösung: einen USB-MIDI-Host-Hub dazwischen setzen oder DIN-MIDI-Kabel nehmen.' });
+        } else if (pf.dir === 'host' && pt.dir === 'host') {
+          works = false;
+          add('red', 'Host an Host', `Zwei USB-Host-Buchsen (${name(c.from.uid)}, ${name(c.to.uid)}) können nicht direkt miteinander reden.`, { uids: [c.from.uid, c.to.uid], cables: [c.id] });
+        }
+      } else if (pf.con === 'trs' && pt.con === 'trs') {
+        if (pf.trs !== pt.trs) {
+          works = false;
+          add('red', 'TRS-Typ passt nicht', `${name(c.from.uid)} nutzt TRS Typ ${pf.trs}, ${name(c.to.uid)} Typ ${pt.trs}. Ein normales Klinkenkabel verbindet hier die falschen Kontakte.`, { uids: [c.from.uid, c.to.uid], cables: [c.id], tip: `Lösung: beide Seiten mit dem passenden Adapter auf DIN umsetzen (Typ ${pf.trs} und Typ ${pt.trs}) und ein DIN-Kabel dazwischen.` });
+        }
+      } else if (pf.con === 'trs' || pt.con === 'trs') {
+        const tp = pf.con === 'trs' ? pf : pt, tu = pf.con === 'trs' ? c.from.uid : c.to.uid;
+        const adapter = c.adapter || 'A';
+        if (adapter !== tp.trs) {
+          works = false;
+          add('red', 'Falscher TRS-Adapter', `${name(tu)} braucht einen Adapter TRS Typ ${tp.trs}, eingeplant ist Typ ${adapter}. Mit falschem Adapter kommt nichts an.`, { uids: [tu], cables: [c.id], fix: { type: 'adapter', cable: c.id, value: tp.trs, label: `Adapter Typ ${tp.trs} nehmen` } });
+        }
+      }
+      cableState.set(c.id, { works });
+      for (const end of [c.from, c.to]) {
+        const k = end.uid + '|' + end.port;
+        if (!byPort.has(k)) byPort.set(k, []);
+        byPort.get(k).push(c);
+      }
+    }
+
+    // ---------- Nachrichten verschicken ----------
+    const hears = new Map(state.items.map(it => [it.uid, []]));
+    const carries = new Map(); // cableId -> Set of "Clock" / "Noten Kanal x"
+    const loops = [];
+
+    function travel(uid, portId, msg) {
+      const cables = byPort.get(uid + '|' + portId) || [];
+      for (const c of cables) {
+        if (!cableState.get(c.id).works) continue;
+        const isFrom = c.from.uid === uid && c.from.port === portId;
+        const p = portOf(uid, portId);
+        if (!isFrom && p.con !== 'usb') continue; // MIDI fließt nur vom Out zum In
+        const other = isFrom ? c.to : c.from;
+        if (!carries.has(c.id)) carries.set(c.id, new Set());
+        carries.get(c.id).add(msg.kind === 'clock' ? 'clock' : 'notes');
+        arrive(other.uid, other.port, { ...msg, path: [...msg.path, c.id] });
+      }
+    }
+
+    function arrive(uid, portId, msg) {
+      if (uid === msg.origin) { loops.push({ origin: msg.origin, kind: msg.kind, path: msg.path }); return; }
+      if (msg.visited.includes(uid)) return;
+      hears.get(uid).push({ kind: msg.kind, origin: msg.origin, ch: msg.ch, via: portId, path: msg.path, hops: msg.hops });
+      const next = { ...msg, visited: [...msg.visited, uid] };
+      const { it, dev } = items.get(uid);
+      const inP = portOf(uid, portId);
+      if (dev.router) {
+        const outs = dev.ports.filter(p => p.id !== portId && (p.dir === 'out' || p.dir === 'thru' || p.dir === 'host'));
+        for (const p of outs) {
+          if (dev.type === 'hub' && it.s.matrix && it.s.matrix[portId] && !it.s.matrix[portId].includes(p.id)) continue;
+          travel(uid, p.id, next);
+        }
+        return;
+      }
+      const hop = { ...next, hops: msg.hops + 1 };
+      if (inP.dir === 'in') {
+        for (const p of dev.ports) {
+          if (p.dir === 'thru' || (p.sw && it.s.portMode[p.id] === 'thru')) travel(uid, p.id, hop);
+        }
+      }
+      if (dev.softThru && it.s.softThru) {
+        for (const p of dev.ports) if (p.dir === 'out' && !(p.sw && it.s.portMode[p.id] === 'thru')) travel(uid, p.id, hop);
+      }
+    }
+
+    function sendPorts(uid) {
+      const { it, dev } = items.get(uid);
+      return dev.ports.filter(p => (p.dir === 'out' && !(p.sw && it.s.portMode[p.id] === 'thru')) || p.dir === 'usb' || p.dir === 'host');
+    }
+
+    const senders = state.items.filter(it => items.get(it.uid).dev.clock.send && it.s.clockSend).map(it => it.uid);
+    for (const it of state.items) {
+      const dev = items.get(it.uid).dev;
+      if (dev.router) continue;
+      if (dev.clock.send && it.s.clockSend) {
+        for (const p of sendPorts(it.uid)) travel(it.uid, p.id, { kind: 'clock', origin: it.uid, ch: null, path: [], hops: 0, visited: [it.uid] });
+      }
+      if (dev.notesOut && it.s.txCh.length) {
+        for (const p of sendPorts(it.uid)) travel(it.uid, p.id, { kind: 'notes', origin: it.uid, ch: it.s.txCh, path: [], hops: 0, visited: [it.uid] });
+      }
+    }
+
+    const clockFrom = uid => [...new Set(hears.get(uid).filter(h => h.kind === 'clock').map(h => h.origin))];
+    const notesHeard = uid => hears.get(uid).filter(h => h.kind === 'notes');
+    const hasKind = (uid, kind) => {
+      const { it, dev } = items.get(uid);
+      if (kind === 'clock' && dev.clock.send && it.s.clockSend) return true;
+      if (kind === 'notes' && dev.notesOut && it.s.txCh.length) return true;
+      return hears.get(uid).some(h => h.kind === kind);
+    };
+
+    // ---------- Erklären, warum etwas nicht ankommt ----------
+    function explain(uid, kind) {
+      const what = kind === 'clock' ? 'die Clock' : 'Noten';
+      const { dev } = items.get(uid);
+      const inPorts = dev.ports.filter(p => p.dir === 'in' || p.dir === 'usb');
+      if (!inPorts.length) return { text: `${dev.name} hat keinen MIDI-Eingang.` };
+      const incoming = [];
+      for (const p of inPorts) for (const c of byPort.get(uid + '|' + p.id) || []) {
+        const other = c.from.uid === uid ? c.to : c.from;
+        incoming.push({ c, up: other.uid, upPort: portOf(other.uid, other.port) });
+      }
+      if (!incoming.length) return { text: `An ${dev.name} steckt noch kein Kabel in einem MIDI-Eingang.` };
+      for (const { c, up, upPort } of incoming) {
+        const U = items.get(up);
+        if (!cableState.get(c.id).works) return { text: `Das Kabel von ${U.dev.name} zu ${dev.name} funktioniert so nicht (siehe Kabel-Fehler).` };
+        if (!hasKind(up, kind)) continue;
+        const isOrigin = (kind === 'clock' && U.dev.clock.send && U.it.s.clockSend) || (kind === 'notes' && U.dev.notesOut && U.it.s.txCh.length);
+        if (U.dev.router && U.dev.type === 'hub') {
+          const ins = [...new Set(hears.get(up).filter(h => h.kind === kind).map(h => h.via))];
+          return { text: `Im ${U.dev.name} ist der Weg von ${ins.map(i => portOf(up, i).label).join(', ')} nach ${upPort.label} nicht freigeschaltet.`, fix: { type: 'matrix', uid: up, ins, out: upPort.id, label: 'Weg im Hub freischalten' } };
+        }
+        if (upPort.dir === 'thru' && isOrigin && !hears.get(up).some(h => h.kind === kind)) {
+          return { text: `${dev.name} hängt an der Thru-Buchse von ${U.dev.name}. Thru reicht nur weiter, was dort ankommt. Die eigenen Signale von ${U.dev.name} kommen aus dem Out.`, tip: `Kabel an ${U.dev.name} vom Thru in den Out umstecken.` };
+        }
+        if (upPort.sw && U.it.s.portMode[upPort.id] !== 'thru' && !isOrigin) {
+          return { text: `Die Buchse „${upPort.label}“ am ${U.dev.name} steht auf Out und reicht nichts weiter.`, fix: { type: 'set', uid: up, key: 'portMode', port: upPort.id, value: 'thru', label: `Buchse auf Thru stellen` } };
+        }
+        if (upPort.dir === 'out' && !isOrigin) {
+          if (U.dev.softThru && !U.it.s.softThru) return { text: `${dev.name} hängt am Out von ${U.dev.name}. Der Out reicht erst weiter, wenn dort Soft-Thru an ist.`, fix: { type: 'set', uid: up, key: 'softThru', value: true, label: `Soft-Thru an ${U.dev.name} einschalten` } };
+          if (U.dev.ports.some(p => p.dir === 'thru')) return { text: `${dev.name} hängt am Out von ${U.dev.name}. Der Out sendet nur, was ${U.dev.name} selbst erzeugt.`, tip: `Kabel in die Thru-Buchse von ${U.dev.name} umstecken.` };
+          return { text: `${U.dev.name} hat keinen Thru und kann ${what} nicht weiterreichen.`, tip: 'Lösung: eine Thru-Box oder einen MIDI-Hub einplanen.' };
+        }
+        const viaUsb = hears.get(up).filter(h => h.kind === kind).every(h => portOf(up, h.via).con === 'usb');
+        if (upPort.dir === 'thru' && viaUsb) return { text: `${U.dev.name} bekommt ${what} nur per USB. Die Thru-Buchse reicht aber nur weiter, was am DIN-In ankommt.` };
+      }
+      const ups = incoming.map(x => items.get(x.up).dev.name);
+      return { text: `Das Gerät davor (${[...new Set(ups)].join(', ')}) bekommt selbst keine ${kind === 'clock' ? 'Clock' : 'Noten'}. Prüf zuerst dort.` };
+    }
+
+    // ---------- Regeln ----------
+    const seqDevices = state.items.filter(it => items.get(it.uid).dev.seq);
+    if (!senders.length && seqDevices.length >= 2) {
+      add('yellow', 'Kein Taktgeber', `Du hast ${seqDevices.length} Geräte mit eigenem Sequencer, aber keins sendet Clock. Sie laufen nicht synchron.`, { uids: seqDevices.map(i => i.uid), tip: 'Wähle oben einen Taktgeber.' });
+    }
+
+    for (const it of state.items) {
+      const { dev } = items.get(it.uid);
+      if (dev.router) continue;
+      const from = clockFrom(it.uid);
+      const isSender = dev.clock.send && it.s.clockSend;
+      if (isSender && from.length) {
+        add('red', 'Zwei Taktgeber', `${dev.name} sendet selbst Clock und bekommt gleichzeitig Clock von ${from.map(name).join(', ')}. Das Tempo springt oder es stolpert.`, { uids: [it.uid, ...from], fix: { type: 'set', uid: it.uid, key: 'clockSend', value: false, label: `Clock-Senden an ${dev.name} aus` } });
+      } else if (from.length > 1) {
+        add('red', 'Clock von mehreren Seiten', `${dev.name} bekommt Clock von ${from.map(name).join(' und ')} gleichzeitig.`, { uids: [it.uid, ...from], tip: 'Nur ein Gerät darf Clock senden. Bei den anderen „Clock senden“ ausschalten.' });
+      }
+      if (dev.seq && !isSender && senders.length) {
+        if (!dev.clock.recv) {
+          add('info', 'Kein MIDI-Clock-Eingang', `${dev.name} kann laut Datenbank keine MIDI-Clock empfangen. Es läuft im eigenen Tempo (oder über eine Sync-Buchse).`, { uids: [it.uid] });
+        } else if (!from.length) {
+          const e = explain(it.uid, 'clock');
+          add('red', 'Keine Clock', `${dev.name} bekommt keine Clock und keinen Start/Stop – der Sequencer läuft nicht mit. ${e.text}`, { uids: [it.uid], fix: e.fix, tip: e.tip });
+        }
+      }
+      // Noten für Klangerzeuger ohne eigenen Sequencer
+      if (dev.rx && !dev.seq && !dev.keys) {
+        const nh = notesHeard(it.uid);
+        const chans = [...new Set(nh.flatMap(h => h.ch))].sort((a, b) => a - b);
+        if (chans.includes(it.s.rxCh)) {
+          const srcs = [...new Set(nh.filter(h => h.ch.includes(it.s.rxCh)).map(h => h.origin))];
+          add('green', 'Noten kommen an', `${dev.name} spielt Noten von ${srcs.map(name).join(', ')} auf Kanal ${it.s.rxCh}.`, { uids: [it.uid] });
+        } else if (chans.length) {
+          add('yellow', 'Falscher Kanal', `${dev.name} hört auf Kanal ${it.s.rxCh}, ankommen tun aber Kanal ${chans.join(', ')}.`, { uids: [it.uid], fix: { type: 'set', uid: it.uid, key: 'rxCh', value: chans[0], label: `Empfangskanal auf ${chans[0]} stellen` } });
+        } else {
+          const e = explain(it.uid, 'notes');
+          add('yellow', 'Keine Noten', `${dev.name} bekommt keine Noten und bleibt stumm. ${e.text}`, { uids: [it.uid], fix: e.fix, tip: e.tip });
+        }
+      }
+      const deep = hears.get(it.uid).find(h => h.hops >= 3);
+      if (deep) add('yellow', 'Lange Thru-Kette', `Zu ${dev.name} gehen die Signale durch ${deep.hops} Geräte hintereinander. Das Timing kann wackeln.`, { uids: [it.uid], tip: 'Stabiler: Thru-Box oder MIDI-Hub, damit jedes Gerät sein eigenes Kabel bekommt.' });
+    }
+
+    // Kanal-Konflikte: zwei Klangerzeuger spielen dieselben Noten
+    const listeners = new Map();
+    for (const it of state.items) {
+      const { dev } = items.get(it.uid);
+      if (!dev.rx) continue;
+      for (const h of notesHeard(it.uid)) if (h.ch.includes(it.s.rxCh)) {
+        const k = h.origin + '|' + it.s.rxCh;
+        if (!listeners.has(k)) listeners.set(k, new Set());
+        listeners.get(k).add(it.uid);
+      }
+    }
+    for (const [k, set] of listeners) if (set.size > 1) {
+      const [origin, ch] = k.split('|');
+      add('yellow', 'Gleicher Kanal', `${[...set].map(name).join(' und ')} hören beide auf Kanal ${ch} von ${name(origin)} und spielen dieselben Noten. Gewollt (Layer)? Sonst einen Kanal ändern.`, { uids: [...set] });
+    }
+
+    // Schleifen
+    const loopSeen = new Set();
+    for (const l of loops) {
+      if (loopSeen.has(l.origin)) continue;
+      loopSeen.add(l.origin);
+      const { it, dev } = items.get(l.origin);
+      const extra = dev.keys && l.kind === 'notes' ? ' Bei Keyboards hilft oft: Local Control aus.' : '';
+      add('red', 'MIDI-Schleife', `Was ${dev.name} sendet, kommt über ${l.path.length} Kabel wieder bei ihm an. Das gibt doppelte Noten, hängende Töne oder Tempo-Chaos.${extra}`, { uids: [l.origin], cables: l.path, fix: dev.keys ? { type: 'set', uid: it.uid, key: 'localOff', value: true, label: 'Local Control aus' } : undefined, tip: 'Sonst: Soft-Thru am Sequencer aus oder ein Kabel der Runde entfernen.' });
+    }
+
+    // Grüne Zusammenfassung Clock
+    for (const s of senders) {
+      const reached = state.items.filter(it => clockFrom(it.uid).includes(s) && !items.get(it.uid).dev.router).map(it => it.uid);
+      if (reached.length) add('green', 'Clock kommt an', `Takt und Start/Stop von ${name(s)} erreichen: ${reached.map(name).join(', ')}.`, { uids: [s, ...reached] });
+    }
+
+    for (const it of state.items) {
+      const connected = state.cables.some(c => c.from.uid === it.uid || c.to.uid === it.uid);
+      if (!connected) add('info', 'Nicht verkabelt', `${name(it.uid)} hat noch kein MIDI-Kabel.`, { uids: [it.uid] });
+      const { dev } = items.get(it.uid);
+      if (!dev.checked) add('info', 'Daten ungeprüft', `Die Anschlüsse von ${dev.name} sind noch nicht mit dem Handbuch abgeglichen.`, { uids: [it.uid], quiet: true });
+    }
+
+    const order = { red: 0, yellow: 1, info: 2, green: 3 };
+    issues.sort((a, b) => order[a.level] - order[b.level]);
+
+    // Pro Kabel: was fließt
+    const carry = {};
+    for (const [id, set] of carries) carry[id] = [...set];
+
+    return { issues, hears, carry, cableList: cableList(state, db, items), sheets: sheets(state, db, items, hears, senders), senders };
+  }
+
+  function cableKind(pf, pt, adapter) {
+    if (pf.con === 'usb') return { key: 'usb', label: 'USB-Kabel (Stecker je nach Gerät: USB-A/-B/-C)' };
+    if (pf.con === 'din' && pt.con === 'din') return { key: 'din', label: 'MIDI-Kabel 5-pol DIN' };
+    if (pf.con === 'trs' && pt.con === 'trs') return { key: 'trs', label: '3,5-mm-Klinkenkabel Stereo (TRS)' };
+    return { key: 'din', label: 'MIDI-Kabel 5-pol DIN', adapter: adapter || 'A' };
+  }
+
+  function cableList(state, db, items) {
+    const rows = new Map();
+    const adapters = { A: 0, B: 0 };
+    for (const c of state.cables) {
+      const F = items.get(c.from.uid), T = items.get(c.to.uid);
+      if (!F || !T) continue;
+      const pf = F.dev.ports.find(p => p.id === c.from.port), pt = T.dev.ports.find(p => p.id === c.to.port);
+      const kind = cableKind(pf, pt, c.adapter);
+      if (kind.adapter) adapters[kind.adapter]++;
+      const a = portPos(F.it, F.dev, c.from.port), b = portPos(T.it, T.dev, c.to.port);
+      const dist = Math.hypot(a.x - b.x, a.y - b.y) * 1.25 + 20;
+      const len = STD_LENGTHS.find(l => l >= dist) || 1000;
+      const k = kind.label + '|' + len;
+      rows.set(k, { label: kind.label, len, n: (rows.get(k)?.n || 0) + 1 });
+    }
+    const list = [...rows.values()].sort((a, b) => a.label.localeCompare(b.label) || a.len - b.len);
+    if (adapters.A) list.push({ label: 'Adapter 3,5-mm-TRS Typ A auf DIN-Buchse', len: null, n: adapters.A });
+    if (adapters.B) list.push({ label: 'Adapter 3,5-mm-TRS Typ B auf DIN-Buchse', len: null, n: adapters.B });
+    return list;
+  }
+
+  function sheets(state, db, items, hears, senders) {
+    const out = [];
+    for (const it of state.items) {
+      const { dev } = items.get(it.uid);
+      const lines = [];
+      const gen = 'Global-/System-Menü › MIDI (Handbuch prüfen)';
+      if (dev.router) {
+        if (dev.type === 'hub') {
+          const ins = dev.ports.filter(p => p.dir === 'in' || p.dir === 'host');
+          for (const p of ins) {
+            const outs = it.s.matrix && it.s.matrix[p.id] ? it.s.matrix[p.id] : dev.ports.filter(q => q.id !== p.id && (q.dir === 'out' || q.dir === 'host')).map(q => q.id);
+            const used = (state.cables.some(c => (c.to.uid === it.uid && c.to.port === p.id) || (c.from.uid === it.uid && c.from.port === p.id)));
+            if (used) lines.push({ k: `Routing ${p.label}`, v: outs.length ? '→ ' + outs.map(o => dev.ports.find(q => q.id === o).label).join(', ') : 'nirgendwohin' });
+          }
+        }
+        lines.push({ k: 'Hinweis', v: dev.type === 'hub' ? 'Routing wird am Hub selbst bzw. in seiner Editor-Software eingestellt.' : 'Keine Einstellungen nötig.' });
+      } else {
+        const isSender = dev.clock.send && it.s.clockSend;
+        const getsClock = hears.get(it.uid).some(h => h.kind === 'clock');
+        if (isSender) lines.push({ k: 'Rolle', v: 'Taktgeber (Master)' });
+        else if (getsClock) lines.push({ k: 'Rolle', v: 'folgt dem Takt (Slave)' });
+        if (dev.clock.send) lines.push({ k: 'Clock senden', v: isSender ? 'AN' : 'AUS', m: dev.menu.clock || gen });
+        if (dev.clock.recv && getsClock) lines.push({ k: 'Clock + Start/Stop empfangen', v: 'AN', m: dev.menu.clock || gen });
+        if (dev.rx) lines.push({ k: 'Empfangskanal', v: String(it.s.rxCh), m: dev.menu.ch || gen });
+        if (dev.notesOut && it.s.txCh.length) lines.push({ k: 'Sendet auf Kanal', v: it.s.txCh.join(', '), m: dev.menu.ch || gen });
+        if (dev.softThru) lines.push({ k: 'Soft-Thru', v: it.s.softThru ? 'AN' : 'AUS', m: dev.menu.thru || gen });
+        for (const p of dev.ports.filter(p => p.sw)) lines.push({ k: `Buchse ${p.label}`, v: it.s.portMode[p.id] === 'thru' ? 'Thru' : 'Out', m: dev.menu.thru || 'Schalter/Menü am Gerät' });
+        if (dev.keys && it.s.localOff) lines.push({ k: 'Local Control', v: 'AUS', m: gen });
+      }
+      for (const q of dev.quirks) lines.push({ k: 'Achtung', v: q });
+      out.push({ uid: it.uid, name: dev.name, maker: dev.maker, checked: dev.checked, lines });
+    }
+    return out;
+  }
+
+  const api = { analyze, canConnect, defaultSettings, portPos, describeCon };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.W1R3D_ENGINE = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* W1R3D – Geräte-Zeichnungen
+ * Jedes Gerät wird selbst gezeichnet (keine Herstellerfotos, keine Logos):
+ * Draufsicht mit Gehäuse, Potis, Tasten, Pads, Display – dazu Staub, leichte Fingerabdrücke
+ * und Potis, die nie ganz gleich aussehen. Einheit: Zentimeter.
+ */
+(function (root) {
+  function rng(seedStr) {
+    let h = 2166136261;
+    for (let i = 0; i < seedStr.length; i++) { h ^= seedStr.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return () => { h += 0x6D2B79F5; let t = h; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  }
+  function hex2rgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+  function rgb2hex(r, g, b) { return '#' + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join(''); }
+  function shade(h, f) { const [r, g, b] = hex2rgb(h); return f >= 0 ? rgb2hex(r + (255 - r) * f, g + (255 - g) * f, b + (255 - b) * f) : rgb2hex(r * (1 + f), g * (1 + f), b * (1 + f)); }
+  function lum(h) { const [r, g, b] = hex2rgb(h); return (0.299 * r + 0.587 * g + 0.114 * b) / 255; }
+  const f = n => +n.toFixed(2);
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+  const ACCENTS = ['#f97316', '#22d3ee', '#ef4444', '#facc15', '#a3e635', '#e879f9', '#f4f4f5'];
+  const defsDone = new Set();
+  let defsHost = null;
+
+  function ensureDefs(dev) {
+    const id = dev.id;
+    if (defsDone.has(id) || !defsHost) return;
+    defsDone.add(id);
+    const c = dev.color;
+    defsHost.insertAdjacentHTML('beforeend',
+      `<linearGradient id="bd-${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(c, 0.16)}"/><stop offset="0.55" stop-color="${c}"/><stop offset="1" stop-color="${shade(c, -0.28)}"/></linearGradient>`);
+  }
+
+  function setDefsHost(el) {
+    defsHost = el;
+    defsHost.insertAdjacentHTML('beforeend', `
+      <radialGradient id="knob-cap" cx="0.38" cy="0.32" r="0.75"><stop offset="0" stop-color="#5a5a5f"/><stop offset="0.6" stop-color="#26262a"/><stop offset="1" stop-color="#0e0e10"/></radialGradient>
+      <radialGradient id="knob-cap-light" cx="0.38" cy="0.32" r="0.75"><stop offset="0" stop-color="#ffffff"/><stop offset="0.6" stop-color="#d6d6d2"/><stop offset="1" stop-color="#9c9c98"/></radialGradient>
+      <radialGradient id="smudge" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fff" stop-opacity="0.09"/><stop offset="0.7" stop-color="#fff" stop-opacity="0.03"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+      <linearGradient id="wkey" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dedcd6"/><stop offset="0.12" stop-color="#f7f6f2"/><stop offset="1" stop-color="#ebe9e3"/></linearGradient>
+      <linearGradient id="bkey" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3a3c"/><stop offset="0.85" stop-color="#121213"/><stop offset="1" stop-color="#2a2a2c"/></linearGradient>
+      <linearGradient id="lcd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05161a"/><stop offset="1" stop-color="#0b2a30"/></linearGradient>
+      <filter id="soft-shadow" x="-10%" y="-10%" width="130%" height="140%"><feGaussianBlur in="SourceAlpha" stdDeviation="0.5"/><feOffset dy="0.45"/><feComponentTransfer><feFuncA type="linear" slope="0.55"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>`);
+  }
+
+  function knob(x, y, r, R, light, accent) {
+    const a = (-135 + R() * 270) * Math.PI / 180;
+    const px = x + Math.sin(a) * r * 0.78, py = y - Math.cos(a) * r * 0.78;
+    const ring = `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r * 1.18)}" fill="#000" opacity="0.28"/>`;
+    const cap = accent
+      ? `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="${accent}"/><circle cx="${f(x - r * 0.25)}" cy="${f(y - r * 0.3)}" r="${f(r * 0.55)}" fill="#fff" opacity="0.22"/>`
+      : `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="url(#${light ? 'knob-cap-light' : 'knob-cap'})"/>`;
+    const ptr = `<line x1="${f(x)}" y1="${f(y)}" x2="${f(px)}" y2="${f(py)}" stroke="${accent || light ? '#111' : '#f1f1ef'}" stroke-width="${f(r * 0.16)}" stroke-linecap="round"/>`;
+    return ring + cap + ptr;
+  }
+
+  function keybed(x, y, w, h, keys) {
+    const whites = Math.round(keys * 7 / 12) + (keys % 12 === 1 ? 0 : 1);
+    const kw = w / whites;
+    let s = `<rect x="${f(x - 0.15)}" y="${f(y - 0.15)}" width="${f(w + 0.3)}" height="${f(h + 0.3)}" fill="#08080a"/>`;
+    for (let i = 0; i < whites; i++) s += `<rect x="${f(x + i * kw + 0.04)}" y="${f(y)}" width="${f(kw - 0.08)}" height="${f(h)}" rx="0.12" fill="url(#wkey)"/>`;
+    const pattern = [1, 1, 0, 1, 1, 1, 0]; // schwarze Taste nach C D (nicht E) F G A (nicht H)
+    for (let i = 0; i < whites - 1; i++) {
+      if (!pattern[i % 7]) continue;
+      s += `<rect x="${f(x + (i + 1) * kw - kw * 0.3)}" y="${f(y)}" width="${f(kw * 0.6)}" height="${f(h * 0.62)}" rx="0.1" fill="url(#bkey)"/>`;
+    }
+    return s;
+  }
+
+  function display(x, y, w, h, R) {
+    let s = `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" rx="0.3" fill="url(#lcd)" stroke="#000" stroke-width="0.15"/>`;
+    const lines = Math.max(1, Math.floor(h / 0.9));
+    for (let i = 0; i < lines; i++) {
+      const lw = w * (0.35 + R() * 0.5);
+      s += `<rect x="${f(x + w * 0.08)}" y="${f(y + h * 0.22 + i * (h * 0.6 / lines))}" width="${f(lw)}" height="${f(Math.min(0.28, h * 0.12))}" fill="#5eead4" opacity="${f(0.45 + R() * 0.4)}"/>`;
+    }
+    return s;
+  }
+
+  function dust(w, d, R, light) {
+    let s = '';
+    const n = Math.round(w * d / 9);
+    for (let i = 0; i < n; i++) {
+      s += `<circle cx="${f(R() * w)}" cy="${f(R() * d)}" r="${f(0.03 + R() * 0.07)}" fill="${light ? '#6b6b66' : '#fff'}" opacity="${f(0.07 + R() * 0.16)}"/>`;
+    }
+    for (let i = 0; i < 2 + Math.floor(R() * 3); i++) {
+      const cx = R() * w, cy = R() * d, rx = 0.8 + R() * 1.8;
+      s += `<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(rx)}" ry="${f(rx * (0.6 + R() * 0.3))}" transform="rotate(${f(R() * 180)} ${f(cx)} ${f(cy)})" fill="url(#smudge)" opacity="${light ? 0.5 : 1}"/>`;
+    }
+    for (let i = 0; i < 1 + Math.floor(R() * 2); i++) {
+      const x1 = R() * w, y1 = R() * d, l = 1 + R() * 3, a = R() * Math.PI;
+      s += `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x1 + Math.cos(a) * l)}" y2="${f(y1 + Math.sin(a) * l)}" stroke="${light ? '#000' : '#fff'}" stroke-width="0.04" opacity="0.12"/>`;
+    }
+    return s;
+  }
+
+  function knobGrid(x, y, w, h, R, light, maxCols) {
+    if (w < 3 || h < 2.6) return '';
+    const pitch = Math.max(2.6, Math.min(4.2, Math.sqrt(w * h / 24)));
+    const cols = Math.min(maxCols || 99, Math.max(1, Math.floor(w / pitch)));
+    const rows = Math.max(1, Math.floor(h / pitch));
+    const accent = ACCENTS[Math.floor(R() * ACCENTS.length)];
+    let s = '';
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const big = r === 0 && c === cols - 1 && R() > 0.4;
+      const rad = pitch * (big ? 0.36 : 0.26 + R() * 0.07);
+      const cx = x + (c + 0.5) * w / cols + (R() - 0.5) * 0.12;
+      const cy = y + (r + 0.5) * h / rows + (R() - 0.5) * 0.12;
+      s += knob(cx, cy, rad, R, light, R() > 0.86 ? accent : null);
+    }
+    return s;
+  }
+
+  function steps(x, y, w, n, R, light) {
+    const bw = w / n;
+    let s = '';
+    for (let i = 0; i < n; i++) {
+      const lit = R() > 0.72;
+      s += `<rect x="${f(x + i * bw + bw * 0.12)}" y="${f(y)}" width="${f(bw * 0.76)}" height="${f(Math.min(1.4, bw * 0.9))}" rx="0.18" fill="${light ? '#cfcfca' : '#3a3a3e'}" stroke="#000" stroke-opacity="0.35" stroke-width="0.06"/>`;
+      if (lit) s += `<circle cx="${f(x + i * bw + bw / 2)}" cy="${f(y - 0.35)}" r="0.14" fill="#f97316"/>`;
+      else s += `<circle cx="${f(x + i * bw + bw / 2)}" cy="${f(y - 0.35)}" r="0.12" fill="#000" opacity="0.4"/>`;
+    }
+    return s;
+  }
+
+  function pads(x, y, w, h, R) {
+    const n = 4, pw = Math.min(w, h) / n;
+    let s = '';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+      const hot = R() > 0.85;
+      s += `<rect x="${f(x + c * pw + 0.12)}" y="${f(y + r * pw + 0.12)}" width="${f(pw - 0.24)}" height="${f(pw - 0.24)}" rx="0.35" fill="${hot ? '#22d3ee' : '#4a4a50'}" opacity="${hot ? 0.85 : 1}" stroke="#000" stroke-opacity="0.4" stroke-width="0.08"/>`;
+    }
+    return s;
+  }
+
+  function art(dev) {
+    ensureDefs(dev);
+    const { w, d } = dev, R = rng(dev.id);
+    const light = lum(dev.color) > 0.55;
+    const ink = light ? '#1c1c1e' : '#d9d9d6';
+    let s = `<g filter="url(#soft-shadow)"><rect x="0" y="0" width="${w}" height="${d}" rx="0.9" fill="url(#bd-${dev.id})" stroke="${shade(dev.color, -0.5)}" stroke-width="0.12"/></g>`;
+    s += `<rect x="0.35" y="0.35" width="${f(w - 0.7)}" height="${f(d - 0.7)}" rx="0.6" fill="none" stroke="#fff" stroke-opacity="${light ? 0.5 : 0.07}" stroke-width="0.1"/>`;
+    // Rückseiten-Leiste (dort sitzen die Buchsen)
+    s += `<rect x="0.5" y="0.45" width="${f(w - 1)}" height="1.6" rx="0.3" fill="#000" opacity="0.18"/>`;
+    const pad = 1, top = 2.6;
+    let areaY = top, areaH = d - top - pad, areaX = pad, areaW = w - 2 * pad;
+
+    if (dev.router) {
+      // Kleine Box: LED-Reihe + Statusdisplay
+      const n = dev.ports.length;
+      for (let i = 0; i < n; i++) {
+        s += `<circle cx="${f(pad + 0.6 + i * (areaW - 1.2) / Math.max(1, n - 1))}" cy="${f(d * 0.58)}" r="0.22" fill="${R() > 0.5 ? '#22d3ee' : '#0f3a40'}"/>`;
+      }
+      if (w > 14) s += display(w - 7, d * 0.25 + 0.6, 5.5, 1.8, R);
+    } else {
+      if (dev.keys) {
+        const kh = Math.min(d * 0.5, 13.5);
+        const kbW = Math.min(areaW, (Math.round(dev.keys * 7 / 12) + 1) * 2.25);
+        s += keybed(w - pad - kbW, d - pad - kh, kbW, kh, dev.keys);
+        if (w - kbW > 9) s += `<rect x="${pad + 0.6}" y="${f(d - pad - kh + 1)}" width="1.6" height="${f(kh - 2)}" rx="0.7" fill="#111"/><rect x="${pad + 3}" y="${f(d - pad - kh + 1)}" width="1.6" height="${f(kh - 2)}" rx="0.7" fill="#111"/>`;
+        areaH = d - kh - top - pad - 0.6;
+      }
+      const isStepper = ['groove', 'drum', 'seq'].includes(dev.type) || (dev.seq && !dev.keys && dev.type === 'synth' && w > 25);
+      const padsLayout = dev.type === 'groove' && d >= 24 && w <= 45;
+      if (padsLayout) {
+        const ps = Math.min(areaH - 1, w * 0.55);
+        s += pads(w - pad - ps, d - pad - ps, ps, ps, R);
+        s += display(pad + 0.5, areaY + 0.4, Math.min(areaW - ps - 1.5, 12), Math.min(5, areaH * 0.3), R);
+        s += knobGrid(pad, areaY + areaH * 0.42, areaW - ps - 1, areaH * 0.55, R, light, 4);
+      } else {
+        if (isStepper && areaH > 5) {
+          const n = w > 30 ? 16 : 16;
+          s += steps(pad + 0.4, d - pad - 1.7, areaW - 0.8, n, R, light);
+          areaH -= 2.6;
+        }
+        const dispW = Math.min(areaW * 0.3, 9);
+        if (areaW > 12 && areaH > 3 && (dev.type !== 'synth' || R() > 0.4)) {
+          s += display(pad + 0.4, areaY + 0.3, dispW, Math.min(3.4, areaH * 0.45), R);
+          s += knobGrid(pad + dispW + 1, areaY, areaW - dispW - 1, areaH, R, light);
+        } else {
+          s += knobGrid(areaX, areaY, areaW, areaH, R, light);
+        }
+      }
+    }
+    s += dust(w, d, R, light);
+    // Eigenes Namensschild (kein Hersteller-Logo)
+    const fs = Math.max(0.7, Math.min(1.15, w / 22));
+    s += `<text x="${f(w - 0.9)}" y="${f(top + 0.1)}" font-size="${f(fs)}" text-anchor="end" fill="${ink}" opacity="0.72" font-family="'Space Grotesk','Segoe UI',sans-serif" letter-spacing="0.08">${esc(dev.name.toUpperCase())}</text>`;
+    return s;
+  }
+
+  const cache = new Map();
+  function deviceArt(dev) {
+    if (!cache.has(dev.id)) cache.set(dev.id, art(dev));
+    else ensureDefs(dev);
+    return cache.get(dev.id);
+  }
+
+  root.W1R3D_RENDER = { deviceArt, setDefsHost, shade };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* W1R3D – Oberfläche: Bibliothek, Tisch, Verkabelung, Panel */
+(function () {
+  const DB = window.W1R3D_DEVICES, E = window.W1R3D_ENGINE, R = window.W1R3D_RENDER;
+  const $ = s => document.querySelector(s);
+  const NS = 'http://www.w3.org/2000/svg';
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const STORE = 'w1r3d-setup-v1';
+
+  // ---------- Zustand ----------
+  let state = blank();
+  let result = null;
+  let sel = null; // {kind:'item'|'cable', id}
+  let view = { x: -20, y: -30, s: 1 }; // s = Pixel pro cm-Faktor relativ
+  let pendingPort = null;
+  let playing = false;
+  let showInfo = false;
+  let tab = 'check';
+  const history = [];
+  let uidN = 1;
+
+  function blank() { return { name: 'Mein Setup', table: { w: 160, d: 80 }, items: [], cables: [] }; }
+  const dev = it => DB.BY_ID[it.dev];
+  const item = uid => state.items.find(i => i.uid === uid);
+  function newUid(prefix) { let u; do { u = prefix + (uidN++); } while (state.items.some(i => i.uid === u) || state.cables.some(c => c.id === u)); return u; }
+
+  function snapshot() { history.push(JSON.stringify(state)); if (history.length > 60) history.shift(); }
+  function undo() { if (!history.length) return toast('Nichts zum Rückgängig machen.', true); state = JSON.parse(history.pop()); sel = null; commit(false); }
+
+  function save() { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* Speicher nicht verfügbar */ } }
+  function load() {
+    try {
+      const h = location.hash.match(/s=([^&]+)/);
+      if (h) return JSON.parse(decodeURIComponent(escape(atob(h[1]))));
+    } catch (e) { /* ungültiger Link */ }
+    try { const s = localStorage.getItem(STORE); if (s) return JSON.parse(s); } catch (e) { /* kein Speicher */ }
+    return null;
+  }
+  function sanitize(s) {
+    if (!s || !Array.isArray(s.items)) return blank();
+    s.items = s.items.filter(i => DB.BY_ID[i.dev]);
+    const ids = new Set(s.items.map(i => i.uid));
+    s.cables = (s.cables || []).filter(c => ids.has(c.from.uid) && ids.has(c.to.uid));
+    s.table = s.table || { w: 160, d: 80 };
+    return s;
+  }
+
+  function commit(withSnapshot = true) {
+    result = E.analyze(state, DB);
+    save();
+    renderBoard();
+    renderPanel();
+    renderTop();
+  }
+
+  // ---------- Toast ----------
+  let toastT;
+  function toast(msg, bad) {
+    const t = $('#toast');
+    t.textContent = msg; t.className = 'toast show' + (bad ? '' : ' ok');
+    clearTimeout(toastT); toastT = setTimeout(() => t.className = 'toast', 3800);
+  }
+
+  // ---------- Bibliothek ----------
+  let libFilter = 'all', libQuery = '';
+  const FILTERS = [['all', 'Alle'], ['synth', 'Synths'], ['keys', 'Keyboards'], ['drum', 'Drums'], ['groove', 'Grooveboxen'], ['seq', 'Sequencer'], ['ctrl', 'Controller'], ['route', 'MIDI-Verteiler']];
+
+  function portBadges(d) {
+    const cnt = {};
+    for (const p of d.ports) {
+      const k = p.con === 'usb' ? (p.dir === 'host' ? 'USB-Host' : 'USB') : `${p.con === 'trs' ? 'TRS-' + p.trs + ' ' : ''}${p.label.replace(/ [A-H0-9]$/, '')}`;
+      cnt[k] = (cnt[k] || { n: 0, c: p.con }); cnt[k].n++;
+    }
+    return Object.entries(cnt).map(([k, v]) => `<span class="b ${v.c}">${v.n > 1 ? v.n + '× ' : ''}${esc(k)}</span>`).join('') + (d.checked ? '' : '<span class="b unk" title="Anschlüsse noch nicht mit dem Handbuch abgeglichen">ungeprüft</span>');
+  }
+
+  function thumb(d) {
+    const padX = 1.5, padY = 2.5;
+    return `<svg viewBox="${-padX} ${-padY} ${d.w + padX * 2} ${d.d + padY + 1}" preserveAspectRatio="xMidYMid meet">${R.deviceArt(d)}</svg>`;
+  }
+
+  function renderLibChips() {
+    $('#chips').innerHTML = FILTERS.map(([k, l]) => `<button class="chip ${libFilter === k ? 'on' : ''}" data-f="${k}">${l}</button>`).join('');
+  }
+
+  let libObserver;
+  function renderLib() {
+    const q = libQuery.trim().toLowerCase();
+    const list = DB.DEVICES.filter(d => {
+      if (libFilter === 'route' ? !d.router : (libFilter !== 'all' && d.type !== libFilter)) return false;
+      return !q || (d.maker + ' ' + d.name).toLowerCase().includes(q);
+    });
+    const groups = {};
+    for (const d of list) (groups[d.maker] = groups[d.maker] || []).push(d);
+    const makers = Object.keys(groups).sort((a, b) => (a === 'Generisch') - (b === 'Generisch') || a.localeCompare(b));
+    let html = `<div class="muted" style="margin:4px">${list.length} Geräte · antippen oder auf den Tisch ziehen</div>`;
+    for (const m of makers) {
+      html += `<div class="lib-group">${esc(m)}</div>`;
+      for (const d of groups[m]) {
+        html += `<div class="lib-item" draggable="true" data-dev="${d.id}"><div class="th" data-th="${d.id}"></div><div><div class="nm">${esc(d.name)}</div><div class="mk">${esc(d.typeLabel)}</div><div class="badges">${portBadges(d)}</div></div></div>`;
+      }
+    }
+    if (!list.length) html += '<div class="muted" style="margin:12px 4px">Nichts gefunden. Fehlt ein Gerät? Melde es im Discord, dann kommt es rein.</div>';
+    $('#libList').innerHTML = html;
+    // Vorschaubilder erst zeichnen, wenn sie sichtbar werden (schont das Handy)
+    if (libObserver) libObserver.disconnect();
+    libObserver = new IntersectionObserver(entries => {
+      for (const e of entries) if (e.isIntersecting) {
+        const el = e.target; el.innerHTML = thumb(DB.BY_ID[el.dataset.th]); libObserver.unobserve(el);
+      }
+    }, { root: $('#libList'), rootMargin: '200px' });
+    document.querySelectorAll('#libList .th').forEach(el => libObserver.observe(el));
+  }
+
+  function freeSpot(d) {
+    const T = state.table;
+    for (let y = 6; y < T.d + 200; y += 4) for (let x = 4; x + d.w <= Math.max(T.w, d.w + 8) - 2; x += 4) {
+      const hit = state.items.some(it => { const o = dev(it); return x < it.x + o.w + 3 && x + d.w + 3 > it.x && y < it.y + o.d + 5 && y + d.d + 5 > it.y; });
+      if (!hit) return { x, y };
+    }
+    return { x: 4, y: T.d + 10 };
+  }
+
+  function addDevice(id, at) {
+    const d = DB.BY_ID[id];
+    snapshot();
+    const pos = at ? { x: Math.round((at.x - d.w / 2) * 2) / 2, y: Math.round((at.y - d.d / 2) * 2) / 2 } : freeSpot(d);
+    const it = { uid: newUid('g'), dev: id, x: pos.x, y: pos.y, s: E.defaultSettings(d, state.items, DB) };
+    state.items.push(it);
+    sel = { kind: 'item', id: it.uid };
+    commit();
+    if (isMobile()) closeSheets();
+    toast(`${d.name} liegt auf dem Tisch.${it.s.clockSend ? ' Es ist jetzt der Taktgeber.' : ''}`);
+  }
+
+  // ---------- Board ----------
+  const board = () => $('#board');
+  function applyView() {
+    const b = board(), r = b.getBoundingClientRect();
+    const scale = 5 * view.s; // px pro cm
+    b.setAttribute('viewBox', `${view.x} ${view.y} ${r.width / scale} ${r.height / scale}`);
+  }
+  function fit() {
+    const b = board().getBoundingClientRect();
+    let minX = 0, minY = -10, maxX = state.table.w, maxY = state.table.d;
+    for (const it of state.items) { const d = dev(it); minX = Math.min(minX, it.x); minY = Math.min(minY, it.y - 12); maxX = Math.max(maxX, it.x + d.w); maxY = Math.max(maxY, it.y + d.d); }
+    const w = maxX - minX + 16, h = maxY - minY + 16;
+    view.s = Math.max(0.15, Math.min(4, Math.min(b.width / w, b.height / h) / 5));
+    const scale = 5 * view.s;
+    view.x = minX - 8 - (b.width / scale - w) / 2; view.y = minY - 8 - (b.height / scale - h) / 2;
+    applyView();
+  }
+  function toBoard(ev) {
+    const b = board(), pt = b.createSVGPoint();
+    pt.x = ev.clientX; pt.y = ev.clientY;
+    return pt.matrixTransform(b.getScreenCTM().inverse());
+  }
+
+  function cablePath(a, b) {
+    const dist = Math.hypot(a.x - b.x, a.y - b.y);
+    const lift = 5 + dist * 0.22;
+    return `M${a.x} ${a.y} C${a.x} ${a.y - lift}, ${b.x} ${b.y - lift}, ${b.x} ${b.y}`;
+  }
+  function conOfCable(c) {
+    const pf = dev(item(c.from.uid)).ports.find(p => p.id === c.from.port), pt = dev(item(c.to.uid)).ports.find(p => p.id === c.to.port);
+    if (pf.con === 'usb') return 'usb';
+    if (pf.con === 'trs' || pt.con === 'trs') return 'trs';
+    return 'din';
+  }
+
+  function issueMarks() {
+    const err = new Set(), warn = new Set(), badCables = new Set();
+    for (const i of result.issues) {
+      if (i.level === 'red') { i.uids.forEach(u => err.add(u)); i.cables.forEach(c => badCables.add(c)); }
+      if (i.level === 'yellow') i.uids.forEach(u => warn.add(u));
+    }
+    return { err, warn, badCables };
+  }
+
+  function renderBoard() {
+    const T = state.table;
+    const marks = issueMarks();
+    const used = new Set(state.cables.flatMap(c => [c.from.uid + '|' + c.from.port, c.to.uid + '|' + c.to.port]));
+    let s = `<rect class="table-surface" x="0" y="0" width="${T.w}" height="${T.d}" rx="1.2"/>`;
+    for (let x = 10; x < T.w; x += 10) s += `<line x1="${x}" y1="0" x2="${x}" y2="${T.d}" stroke="#16212a" stroke-width="0.08"/>`;
+    for (let y = 10; y < T.d; y += 10) s += `<line x1="0" y1="${y}" x2="${T.w}" y2="${y}" stroke="#16212a" stroke-width="0.08"/>`;
+    s += `<text x="0.5" y="${T.d + 2.4}" font-size="1.5" fill="#3b4d5a" font-family="monospace">Tisch ${T.w} × ${T.d} cm</text>`;
+
+    // Geräte
+    const clockHear = new Set(), dead = new Set();
+    if (playing) {
+      for (const it of state.items) {
+        if (result.hears.get(it.uid).some(h => h.kind === 'clock') || (it.s.clockSend && dev(it).clock.send)) clockHear.add(it.uid);
+        else if (dev(it).seq && dev(it).clock.recv) dead.add(it.uid);
+      }
+    }
+    for (const it of state.items) {
+      const d = dev(it);
+      const cls = ['dev'];
+      if (sel && sel.kind === 'item' && sel.id === it.uid) cls.push('sel');
+      else if (marks.err.has(it.uid)) cls.push('err');
+      else if (marks.warn.has(it.uid)) cls.push('warn');
+      if (clockHear.has(it.uid)) cls.push('beat');
+      if (dead.has(it.uid)) cls.push('dead');
+      s += `<g class="${cls.join(' ')}" data-uid="${it.uid}" transform="translate(${it.x} ${it.y})">${R.deviceArt(d)}<rect class="outline" x="-0.4" y="-0.4" width="${d.w + 0.8}" height="${d.d + 0.8}" rx="1.2"/>`;
+      if (it.s.clockSend && d.clock.send) s += `<g transform="translate(${d.w - 4.2} ${d.d + 0.9})"><rect width="4.2" height="1.6" rx="0.4" fill="#22d3ee"/><text x="2.1" y="1.15" font-size="0.95" text-anchor="middle" fill="#001014" font-weight="700" font-family="sans-serif">MASTER</text></g>`;
+      s += `</g>`;
+    }
+    // Kabel
+    for (const c of state.cables) {
+      const F = item(c.from.uid), Tt = item(c.to.uid);
+      const a = E.portPos(F, dev(F), c.from.port), b = E.portPos(Tt, dev(Tt), c.to.port);
+      const p = cablePath(a, b), con = conOfCable(c);
+      const isSel = sel && sel.kind === 'cable' && sel.id === c.id;
+      s += `<path class="cable shadow" d="${p}" transform="translate(0.15 0.3)"/>`;
+      s += `<path class="cable main ${con} ${marks.badCables.has(c.id) ? 'broken' : ''} ${isSel ? 'sel' : ''}" d="${p}"/>`;
+      if (playing && (result.carry[c.id] || []).includes('clock')) s += `<path class="cable flow" d="${p}"/>`;
+      s += `<path class="cable hit" data-cable="${c.id}" d="${p}"><title>${esc(cableTitle(c))}</title></path>`;
+    }
+    // Buchsen
+    for (const it of state.items) {
+      const d = dev(it);
+      const dense = d.w / (d.ports.length + 1) < 2.6;
+      d.ports.forEach((p, pi) => {
+        const pos = E.portPos(it, d, p.id), k = it.uid + '|' + p.id;
+        const ly = pos.y - 1.35 - (dense && pi % 2 ? 1.0 : 0);
+        const cls = `port ${p.con} ${used.has(k) ? 'used' : ''} ${pendingPort && pendingPort.uid === it.uid && pendingPort.port === p.id ? 'pending' : ''}`;
+        const lbl = p.con === 'trs' ? `${p.label}·${p.trs}` : p.label;
+        s += `<g class="${cls}" data-puid="${it.uid}" data-port="${p.id}"><circle class="hit" cx="${pos.x}" cy="${pos.y}" r="1.6"/><circle class="ring" cx="${pos.x}" cy="${pos.y}" r="0.95"/><circle class="jack" cx="${pos.x}" cy="${pos.y}" r="0.62"/><text x="${pos.x}" y="${ly}" text-anchor="middle">${esc(lbl)}</text><title>${esc(d.name + ' · ' + p.label + ' (' + E.describeCon(p) + ')')}</title></g>`;
+      });
+    }
+    s += `<path id="tempCable" class="temp-cable" d=""/>`;
+    board().querySelector('#layer').innerHTML = s;
+    $('#emptyHint').style.display = state.items.length ? 'none' : 'grid';
+  }
+
+  function cableTitle(c) {
+    const F = item(c.from.uid), T = item(c.to.uid);
+    const pf = dev(F).ports.find(p => p.id === c.from.port), pt = dev(T).ports.find(p => p.id === c.to.port);
+    const car = (result && result.carry[c.id]) || [];
+    return `${dev(F).name} ${pf.label} → ${dev(T).name} ${pt.label}${car.length ? ' · trägt: ' + car.map(k => k === 'clock' ? 'Clock/Start/Stop' : 'Noten').join(', ') : ' · trägt nichts'}`;
+  }
+
+  // ---------- Zeiger-Bedienung ----------
+  let drag = null;
+  const pointers = new Map();
+
+  function onDown(ev) {
+    board().setPointerCapture(ev.pointerId);
+    pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    if (pointers.size === 2) { drag = { kind: 'pinch', d0: pinchDist(), s0: view.s }; return; }
+    const t = ev.target;
+    const pt = toBoard(ev);
+    const portEl = t.closest('[data-port]');
+    const cabEl = t.closest('[data-cable]');
+    const devEl = t.closest('[data-uid]');
+    if (portEl) {
+      const ref = { uid: portEl.dataset.puid, port: portEl.dataset.port };
+      if (pendingPort && !(pendingPort.uid === ref.uid && pendingPort.port === ref.port)) { connect(pendingPort, ref); pendingPort = null; renderBoard(); return; }
+      drag = { kind: 'cable', from: ref, start: pt, moved: false };
+      return;
+    }
+    if (cabEl) { sel = { kind: 'cable', id: cabEl.dataset.cable }; pendingPort = null; tab = 'insp'; renderBoard(); renderPanel(); openPanelOnMobile(); return; }
+    if (devEl) {
+      const it = item(devEl.dataset.uid);
+      sel = { kind: 'item', id: it.uid }; pendingPort = null;
+      if (!isMobile()) tab = 'insp';
+      drag ={ kind: 'move', uid: it.uid, dx: pt.x - it.x, dy: pt.y - it.y, moved: false, snap: false };
+      renderBoard(); renderPanel();
+      return;
+    }
+    if (pendingPort) { pendingPort = null; renderBoard(); }
+    drag = { kind: 'pan', cx: ev.clientX, cy: ev.clientY, vx: view.x, vy: view.y, moved: false };
+  }
+
+  function pinchDist() { const [a, b] = [...pointers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); }
+
+  function onMove(ev) {
+    if (pointers.has(ev.pointerId)) pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    if (!drag) return;
+    if (drag.kind === 'pinch') { if (pointers.size === 2) zoomAt(null, drag.s0 * pinchDist() / drag.d0); return; }
+    const pt = toBoard(ev);
+    if (drag.kind === 'move') {
+      const it = item(drag.uid);
+      if (!drag.moved) { snapshot(); drag.moved = true; }
+      it.x = Math.round((pt.x - drag.dx) * 2) / 2; it.y = Math.round((pt.y - drag.dy) * 2) / 2;
+      renderBoard();
+    } else if (drag.kind === 'cable') {
+      if (Math.hypot(pt.x - drag.start.x, pt.y - drag.start.y) > 0.8) drag.moved = true;
+      const F = item(drag.from.uid);
+      const a = E.portPos(F, dev(F), drag.from.port);
+      board().querySelector('#tempCable').setAttribute('d', cablePath(a, pt));
+    } else if (drag.kind === 'pan') {
+      const scale = 5 * view.s;
+      if (Math.abs(ev.clientX - drag.cx) + Math.abs(ev.clientY - drag.cy) > 3) drag.moved = true;
+      view.x = drag.vx - (ev.clientX - drag.cx) / scale; view.y = drag.vy - (ev.clientY - drag.cy) / scale;
+      applyView();
+    }
+  }
+
+  function onUp(ev) {
+    pointers.delete(ev.pointerId);
+    if (!drag) return;
+    const d = drag; drag = null;
+    if (d.kind === 'pinch') return;
+    if (d.kind === 'move' && d.moved) commit();
+    if (d.kind === 'cable') {
+      board().querySelector('#tempCable').setAttribute('d', '');
+      const el = document.elementFromPoint(ev.clientX, ev.clientY);
+      const portEl = el && el.closest && el.closest('[data-port]');
+      if (portEl && !(portEl.dataset.puid === d.from.uid && portEl.dataset.port === d.from.port)) {
+        connect(d.from, { uid: portEl.dataset.puid, port: portEl.dataset.port });
+      } else if (!d.moved) {
+        pendingPort = d.from; renderBoard();
+        toast('Buchse gewählt – jetzt die Ziel-Buchse antippen.');
+      }
+    }
+    if (d.kind === 'pan' && !d.moved && sel) { sel = null; renderBoard(); renderPanel(); }
+  }
+
+  function zoomAt(ev, ns) {
+    const b = board().getBoundingClientRect();
+    const cx = ev ? ev.clientX - b.left : b.width / 2, cy = ev ? ev.clientY - b.top : b.height / 2;
+    const s0 = 5 * view.s; ns = Math.max(0.15, Math.min(6, ns));
+    const s1 = 5 * ns;
+    view.x += cx / s0 - cx / s1; view.y += cy / s0 - cy / s1; view.s = ns;
+    applyView();
+  }
+
+  function connect(a, b) {
+    const A = item(a.uid), B = item(b.uid);
+    const pa = dev(A).ports.find(p => p.id === a.port), pb = dev(B).ports.find(p => p.id === b.port);
+    const r = E.canConnect(a, pa, b, pb);
+    if (!r.ok) return toast(r.reason, true);
+    const busy = [a, b].find(x => state.cables.some(c => (c.from.uid === x.uid && c.from.port === x.port) || (c.to.uid === x.uid && c.to.port === x.port)));
+    if (busy) return toast('Diese Buchse ist schon belegt. Tipp das Kabel an und entferne es zuerst.', true);
+    snapshot();
+    const pf = r.from === a ? pa : pb, pt = r.from === a ? pb : pa;
+    const c = { id: newUid('k'), from: { uid: r.from.uid, port: r.from.port }, to: { uid: r.to.uid, port: r.to.port } };
+    if ((pf.con === 'trs') !== (pt.con === 'trs') && pf.con !== 'usb') c.adapter = 'A';
+    state.cables.push(c);
+    sel = { kind: 'cable', id: c.id };
+    commit();
+    const reds = result.issues.filter(i => i.level === 'red' && i.cables.includes(c.id));
+    if (reds.length) toast(reds[0].title + ': ' + reds[0].text, true);
+    else toast(`Verbunden: ${dev(A).name} ↔ ${dev(B).name}`);
+  }
+
+  // ---------- Fixes ----------
+  function applyFix(fx) {
+    if (!fx) return;
+    snapshot();
+    if (fx.type === 'adapter') state.cables.find(c => c.id === fx.cable).adapter = fx.value;
+    if (fx.type === 'set') {
+      const it = item(fx.uid);
+      if (fx.key === 'portMode') it.s.portMode[fx.port] = fx.value; else it.s[fx.key] = fx.value;
+    }
+    if (fx.type === 'matrix') {
+      const it = item(fx.uid), d = dev(it);
+      if (!it.s.matrix) it.s.matrix = fullMatrix(d);
+      for (const i of fx.ins) if (!it.s.matrix[i].includes(fx.out)) it.s.matrix[i].push(fx.out);
+    }
+    commit();
+    toast('Erledigt: ' + fx.label);
+  }
+  function fullMatrix(d) {
+    const m = {};
+    for (const p of d.ports.filter(p => p.dir === 'in' || p.dir === 'host')) m[p.id] = d.ports.filter(q => q.id !== p.id && (q.dir === 'out' || q.dir === 'host')).map(q => q.id);
+    return m;
+  }
+  function setMaster(uid) {
+    snapshot();
+    for (const it of state.items) it.s.clockSend = it.uid === uid && dev(it).clock.send;
+    commit();
+  }
+
+  // ---------- Panel ----------
+  function renderPanel() {
+    const r = result.issues;
+    const nr = r.filter(i => i.level === 'red').length, ny = r.filter(i => i.level === 'yellow').length, ng = r.filter(i => i.level === 'green').length;
+    $('#tabs').innerHTML = [['check', `Prüfung${nr ? `<span class="n r">${nr}</span>` : ny ? `<span class="n y">${ny}</span>` : ''}`], ['cables', 'Kabel'], ['sheets', 'Einstellungen'], ['insp', 'Gerät']]
+      .map(([k, l]) => `<button class="tab ${tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('');
+    const mn = $('#mnavCheck'); if (mn) mn.innerHTML = 'Prüfung' + (nr ? `<span class="n">${nr}</span>` : '');
+    let h = '';
+    if (tab === 'check') {
+      if (!state.items.length) h = '<p class="muted">Leg Geräte auf den Tisch und verkabel sie. Hier siehst du dann sofort, ob Clock, Start/Stop und Noten ankommen.</p>';
+      else {
+        h += `<div class="summary"><div class="sum r"><b>${nr}</b><span>Fehler</span></div><div class="sum y"><b>${ny}</b><span>Hinweise</span></div><div class="sum g"><b>${ng}</b><span>passt</span></div></div>`;
+        if (!nr && !ny && state.cables.length) h += '<div class="issue green"><h4><span class="dot green"></span>Setup sieht gut aus</h4><p>Keine Fehler gefunden. Drück oben auf „▶ Start“, um den Signalweg zu sehen.</p></div>';
+        r.forEach((i, k) => {
+          if (i.level === 'info' && (!showInfo || i.quiet && !showInfo)) return;
+          h += `<div class="issue ${i.level}" data-issue="${k}"><h4><span class="dot ${i.level}"></span>${esc(i.title)}</h4><p>${esc(i.text)}</p>${i.tip ? `<div class="tip">${esc(i.tip)}</div>` : ''}${i.fix ? `<div class="fix"><button class="btn small primary" data-fix="${k}">${esc(i.fix.label)}</button></div>` : ''}</div>`;
+        });
+        const ni = r.filter(i => i.level === 'info').length;
+        h += `<label class="toggle-row"><input type="checkbox" id="showInfo" ${showInfo ? 'checked' : ''}> ${ni} Infos anzeigen (z. B. ungeprüfte Gerätedaten)</label>`;
+      }
+    } else if (tab === 'cables') {
+      const cl = result.cableList;
+      if (!cl.length) h = '<p class="muted">Noch keine Kabel geplant.</p>';
+      else {
+        h += '<table class="list"><tr><th>Anz.</th><th>Kabel / Adapter</th><th>Länge</th></tr>' + cl.map(c => `<tr><td class="n">${c.n}×</td><td>${esc(c.label)}</td><td>${c.len ? (c.len >= 100 ? (c.len / 100).toString().replace('.', ',') + ' m' : c.len + ' cm') : '–'}</td></tr>`).join('') + '</table>';
+        h += '<p class="muted">Längen sind aus den Abständen auf dem Tisch geschätzt, mit etwas Reserve, und auf übliche Kabellängen aufgerundet.</p><div class="actions"><button class="btn" id="copyList">Einkaufsliste kopieren</button></div>';
+      }
+    } else if (tab === 'sheets') {
+      if (!state.items.length) h = '<p class="muted">Hier erscheint für jedes Gerät ein Einstellzettel.</p>';
+      for (const sh of result.sheets) {
+        h += `<div class="sheet"><h4>${esc(sh.name)}${sh.checked ? '' : '<span class="unchecked">Daten ungeprüft</span>'}</h4><div class="mk">${esc(sh.maker)}</div>`;
+        for (const l of sh.lines) h += l.k === 'Achtung' ? `<div class="ln warn"><span class="v">⚠ ${esc(l.v)}</span></div>` : `<div class="ln"><span>${esc(l.k)}</span><span class="v">${esc(l.v)}</span>${l.m ? `<span class="m">${esc(l.m)}</span>` : ''}</div>`;
+        if (!sh.lines.length) h += '<div class="muted">Nichts einzustellen.</div>';
+        h += '</div>';
+      }
+    } else if (tab === 'insp') h = inspector();
+    $('#pane').innerHTML = h;
+  }
+
+  function sw(on, attrs) { return `<button class="sw ${on ? 'on' : ''}" ${attrs}></button>`; }
+
+  function inspector() {
+    if (!sel) return '<p class="muted">Tipp ein Gerät oder ein Kabel auf dem Tisch an, um es hier einzustellen.</p>';
+    if (sel.kind === 'cable') {
+      const c = state.cables.find(x => x.id === sel.id); if (!c) return '';
+      const F = item(c.from.uid), T = item(c.to.uid);
+      const pf = dev(F).ports.find(p => p.id === c.from.port), pt = dev(T).ports.find(p => p.id === c.to.port);
+      const car = result.carry[c.id] || [];
+      let h = `<div class="insp"><h3>Kabel</h3><div class="mk">${esc(dev(F).name)} · ${esc(pf.label)} (${E.describeCon(pf)}) → ${esc(dev(T).name)} · ${esc(pt.label)} (${E.describeCon(pt)})</div>`;
+      h += `<div class="row"><label>Trägt</label><span>${car.length ? car.map(k => k === 'clock' ? 'Clock + Start/Stop' : 'Noten').join(', ') : '<span class="muted">nichts</span>'}</span></div>`;
+      if (c.adapter) h += `<div class="row"><label>TRS-Adapter</label><select data-cset="adapter"><option ${c.adapter === 'A' ? 'selected' : ''}>A</option><option ${c.adapter === 'B' ? 'selected' : ''}>B</option></select></div>`;
+      h += `<div class="actions"><button class="btn danger" id="delCable">Kabel entfernen</button></div></div>`;
+      return h;
+    }
+    const it = item(sel.id); if (!it) return '';
+    const d = dev(it);
+    let h = `<div class="insp"><h3>${esc(d.name)}${d.checked ? '' : '<span class="unchecked">Daten ungeprüft</span>'}</h3><div class="mk">${esc(d.maker)} · ${esc(d.typeLabel)} · ca. ${d.w} × ${d.d} cm</div>`;
+    h += `<div class="art">${thumb(d)}</div><div class="ports-list">${portBadges(d)}</div>`;
+    if (d.clock.send) h += `<div class="row"><label>Taktgeber (sendet Clock)</label>${sw(it.s.clockSend, 'data-set="clockSend"')}</div>`;
+    if (d.rx) h += `<div class="row"><label>Empfangskanal</label><select data-set="rxCh">${Array.from({ length: 16 }, (_, k) => `<option ${it.s.rxCh === k + 1 ? 'selected' : ''}>${k + 1}</option>`).join('')}</select></div>`;
+    if (d.notesOut) h += `<div class="row" style="display:block"><label>Sendet Noten auf Kanal</label><div class="chs">${Array.from({ length: 16 }, (_, k) => `<button data-tx="${k + 1}" class="${it.s.txCh.includes(k + 1) ? 'on' : ''}">${k + 1}</button>`).join('')}</div></div>`;
+    if (d.softThru) h += `<div class="row"><label>Soft-Thru (Out reicht Eingang weiter)</label>${sw(it.s.softThru, 'data-set="softThru"')}</div>`;
+    for (const p of d.ports.filter(p => p.sw)) h += `<div class="row"><label>Buchse ${esc(p.label)} als Thru</label>${sw(it.s.portMode[p.id] === 'thru', `data-pm="${p.id}"`)}</div>`;
+    if (d.keys) h += `<div class="row"><label>Local Control aus</label>${sw(it.s.localOff, 'data-set="localOff"')}</div>`;
+    if (d.type === 'hub') {
+      const m = it.s.matrix || fullMatrix(d);
+      const ins = d.ports.filter(p => p.dir === 'in' || p.dir === 'host'), outs = d.ports.filter(p => p.dir === 'out' || p.dir === 'host');
+      h += `<div class="row" style="display:block"><label>Routing (Eingang → Ausgang)</label><div style="overflow-x:auto"><table class="matrix"><tr><th></th>${outs.map(o => `<th>${esc(o.label.replace('Out ', 'O').replace('USB-Host ', 'H'))}</th>`).join('')}</tr>${ins.map(i => `<tr><th>${esc(i.label.replace('In ', 'I').replace('USB-Host ', 'H'))}</th>${outs.map(o => o.id === i.id ? '<td>·</td>' : `<td><input type="checkbox" data-mx="${i.id}|${o.id}" ${m[i.id].includes(o.id) ? 'checked' : ''}></td>`).join('')}</tr>`).join('')}</table></div></div>`;
+    }
+    if (d.quirks.length) h += `<div class="row" style="display:block"><label>Eigenheiten</label><ul class="muted" style="margin:6px 0 0;padding-left:18px">${d.quirks.map(q => `<li>${esc(q)}</li>`).join('')}</ul></div>`;
+    h += `<div class="actions"><button class="btn" id="dupItem">Duplizieren</button><button class="btn danger" id="delItem">Vom Tisch nehmen</button></div></div>`;
+    return h;
+  }
+
+  function onPanelClick(ev) {
+    const t = ev.target;
+    if (t.dataset.tab) { tab = t.dataset.tab; renderPanel(); return; }
+    const tb = t.closest('[data-tab]'); if (tb) { tab = tb.dataset.tab; renderPanel(); return; }
+    if (t.dataset.fix !== undefined) { applyFix(result.issues[+t.dataset.fix].fix); return; }
+    const iss = t.closest('[data-issue]');
+    if (iss) { flash(result.issues[+iss.dataset.issue].uids); return; }
+    if (t.id === 'showInfo') { showInfo = t.checked; renderPanel(); return; }
+    if (t.id === 'copyList') {
+      const txt = result.cableList.map(c => `${c.n}× ${c.label}${c.len ? ' – ' + (c.len >= 100 ? c.len / 100 + ' m' : c.len + ' cm') : ''}`).join('\n');
+      copy(txt, 'Einkaufsliste kopiert.'); return;
+    }
+    if (t.id === 'delCable') { snapshot(); state.cables = state.cables.filter(c => c.id !== sel.id); sel = null; commit(); return; }
+    if (t.id === 'delItem') { snapshot(); const u = sel.id; state.items = state.items.filter(i => i.uid !== u); state.cables = state.cables.filter(c => c.from.uid !== u && c.to.uid !== u); sel = null; commit(); return; }
+    if (t.id === 'dupItem') { const it = item(sel.id); addDevice(it.dev); return; }
+    if (t.dataset.set && t.classList.contains('sw')) {
+      const it = item(sel.id), k = t.dataset.set;
+      if (k === 'clockSend') { if (!it.s.clockSend) return setMaster(it.uid); snapshot(); it.s.clockSend = false; commit(); return; }
+      snapshot(); it.s[k] = !it.s[k]; commit(); return;
+    }
+    if (t.dataset.pm) { const it = item(sel.id); snapshot(); it.s.portMode[t.dataset.pm] = it.s.portMode[t.dataset.pm] === 'thru' ? 'out' : 'thru'; commit(); return; }
+    if (t.dataset.tx) {
+      const it = item(sel.id), n = +t.dataset.tx; snapshot();
+      it.s.txCh = it.s.txCh.includes(n) ? it.s.txCh.filter(x => x !== n) : [...it.s.txCh, n].sort((a, b) => a - b); commit(); return;
+    }
+    if (t.dataset.mx) {
+      const it = item(sel.id), d = dev(it), [i, o] = t.dataset.mx.split('|'); snapshot();
+      if (!it.s.matrix) it.s.matrix = fullMatrix(d);
+      it.s.matrix[i] = t.checked ? [...it.s.matrix[i], o] : it.s.matrix[i].filter(x => x !== o); commit(); return;
+    }
+  }
+  function onPanelChange(ev) {
+    const t = ev.target;
+    if (t.dataset.set === 'rxCh') { const it = item(sel.id); snapshot(); it.s.rxCh = +t.value; commit(); }
+    if (t.dataset.cset === 'adapter') { const c = state.cables.find(x => x.id === sel.id); snapshot(); c.adapter = t.value; commit(); }
+  }
+
+  function flash(uids) {
+    uids.forEach(u => { const g = board().querySelector(`[data-uid="${u}"]`); if (g) { g.classList.remove('flash'); void g.getBBox(); g.classList.add('flash'); } });
+    if (isMobile()) closeSheets();
+  }
+
+  // ---------- Kopfzeile ----------
+  function renderTop() {
+    const senders = state.items.filter(it => dev(it).clock.send);
+    const cur = state.items.find(it => it.s.clockSend && dev(it).clock.send);
+    $('#master').innerHTML = `<option value="">– keiner –</option>` + senders.map(it => `<option value="${it.uid}" ${cur && cur.uid === it.uid ? 'selected' : ''}>${esc(dev(it).name)}</option>`).join('');
+    $('#setupName').value = state.name || '';
+    $('#tw').value = state.table.w; $('#td').value = state.table.d;
+  }
+
+  function copy(text, okMsg) {
+    const done = () => toast(okMsg);
+    try { navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text, okMsg)); } catch (e) { fallbackCopy(text, okMsg); }
+  }
+  function fallbackCopy(text, okMsg) {
+    const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toast(okMsg); } catch (e) { toast('Kopieren ging nicht – bitte manuell markieren.', true); }
+    ta.remove();
+  }
+
+  function shareLink() {
+    const code = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+    // Geteilte Links zeigen immer auf die GitHub-Pages-Version (läuft auch lokal aus der Datei)
+    const base = location.hostname.endsWith('github.io') ? location.href.split('#')[0] : 'https://swtdr34mz-afk.github.io/w1r3d/';
+    copy(base + '#s=' + code, 'Link zum Setup kopiert.');
+  }
+
+  function exportJson() {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = (state.name || 'setup').replace(/[^\w\-]+/g, '_') + '.w1r3d.json'; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+
+  function printOut() {
+    const svg = board().cloneNode(true);
+    svg.removeAttribute('id');
+    let minX = 0, minY = -12, maxX = state.table.w, maxY = state.table.d + 4;
+    for (const it of state.items) { const d = dev(it); minX = Math.min(minX, it.x); minY = Math.min(minY, it.y - 14); maxX = Math.max(maxX, it.x + d.w); maxY = Math.max(maxY, it.y + d.d + 3); }
+    svg.setAttribute('viewBox', `${minX - 4} ${minY} ${maxX - minX + 8} ${maxY - minY + 4}`);
+    svg.style.background = '#0b0f12';
+    const cl = result.cableList.map(c => `<tr><td>${c.n}×</td><td>${esc(c.label)}</td><td>${c.len ? (c.len >= 100 ? c.len / 100 + ' m' : c.len + ' cm') : ''}</td></tr>`).join('');
+    const sh = result.sheets.map(s => `<div class="p-sheet"><b>${esc(s.name)}</b> <small>${esc(s.maker)}</small><br>${s.lines.map(l => `${esc(l.k)}: <b>${esc(l.v)}</b>${l.m ? ` <small>(${esc(l.m)})</small>` : ''}`).join('<br>')}</div>`).join('');
+    const iss = result.issues.filter(i => i.level === 'red' || i.level === 'yellow').map(i => `<tr><td>${i.level === 'red' ? 'Fehler' : 'Hinweis'}</td><td><b>${esc(i.title)}</b> – ${esc(i.text)}</td></tr>`).join('');
+    $('#printout').innerHTML = `<h1>${esc(state.name)} – W1R3D</h1><div>${new Date().toLocaleDateString('de-DE')}</div><h2>Aufbau</h2>${svg.outerHTML}${iss ? `<h2>Offene Punkte</h2><table>${iss}</table>` : ''}<h2>Kabelliste</h2><table>${cl}</table><h2>Einstellzettel</h2>${sh}`;
+    try { window.print(); } catch (e) { toast('Drucken ist hier nicht möglich – öffne die Seite im Browser.', true); }
+  }
+
+  // ---------- Beispiel ----------
+  function example() {
+    const s = blank(); s.name = 'Beispiel: Digitakt-Setup'; s.table = { w: 170, d: 90 };
+    const put = (uid, id, x, y, ov) => { const d = DB.BY_ID[id]; const it = { uid, dev: id, x, y, s: E.defaultSettings(d, s.items, DB) }; Object.assign(it.s, ov || {}); s.items.push(it); };
+    put('g1', 'elektron-digitakt-ii', 66, 46);
+    put('g2', 'korg-minilogue-xd', 8, 44);
+    put('g3', 'korg-volca-bass', 10, 16);
+    put('g4', 'roland-tr-8s', 120, 46);
+    put('g5', 'generisch-midi-hub-4-4', 70, 20);
+    put('g6', 'behringer-model-d', 116, 14, { rxCh: 3 });
+    put('g7', 'arturia-keystep', 64, 72, { clockSend: false });
+    s.items.find(i => i.uid === 'g7').s.txCh = [2];
+    s.items.find(i => i.uid === 'g1').s.txCh = [1, 2, 4];
+    // Hub: Eingang 2 (KeyStep) nicht zurück an Ausgang 4 (KeyStep), sonst Schleife
+    s.items.find(i => i.uid === 'g5').s.matrix = { i1: ['o1', 'o2', 'o3', 'o4', 'u'], i2: ['o1', 'o2', 'o3', 'u'], i3: ['o1', 'o2', 'o3', 'o4', 'u'], i4: ['o1', 'o2', 'o3', 'o4', 'u'] };
+    s.cables = [
+      { id: 'k1', from: { uid: 'g1', port: 'o' }, to: { uid: 'g5', port: 'i1' } },
+      { id: 'k2', from: { uid: 'g5', port: 'o1' }, to: { uid: 'g2', port: 'i' } },
+      { id: 'k3', from: { uid: 'g2', port: 'o' }, to: { uid: 'g3', port: 'i' } },
+      { id: 'k4', from: { uid: 'g5', port: 'o2' }, to: { uid: 'g4', port: 'i' } },
+      { id: 'k5', from: { uid: 'g5', port: 'o3' }, to: { uid: 'g6', port: 'i' } },
+      { id: 'k6', from: { uid: 'g7', port: 'o' }, to: { uid: 'g5', port: 'i2' } },
+      { id: 'k7', from: { uid: 'g5', port: 'o4' }, to: { uid: 'g7', port: 'i' } }
+    ];
+    return s;
+  }
+
+  // ---------- Mobil ----------
+  const isMobile = () => window.matchMedia('(max-width: 900px)').matches;
+  function closeSheets() { $('#lib').classList.remove('open'); $('#panel').classList.remove('open'); document.querySelectorAll('.mobile-nav button').forEach(b => b.classList.toggle('on', b.dataset.m === 'board')); }
+  function openPanelOnMobile() { if (isMobile()) { $('#lib').classList.remove('open'); $('#panel').classList.add('open'); } }
+
+  // ---------- Start ----------
+  function init() {
+    R.setDefsHost($('#defs'));
+    const loaded = load();
+    state = sanitize(loaded || example());
+    uidN = state.items.length + state.cables.length + 1;
+    renderLibChips(); renderLib();
+    commit();
+    requestAnimationFrame(fit);
+
+    $('#chips').addEventListener('click', e => { const f = e.target.dataset.f; if (f) { libFilter = f; renderLibChips(); renderLib(); } });
+    $('#search').addEventListener('input', e => { libQuery = e.target.value; renderLib(); });
+    $('#libList').addEventListener('click', e => { const li = e.target.closest('[data-dev]'); if (li) addDevice(li.dataset.dev); });
+    $('#libList').addEventListener('dragstart', e => { const li = e.target.closest('[data-dev]'); if (li) e.dataTransfer.setData('text/plain', li.dataset.dev); });
+    const st = $('#stage');
+    st.addEventListener('dragover', e => e.preventDefault());
+    st.addEventListener('drop', e => { e.preventDefault(); const id = e.dataTransfer.getData('text/plain'); if (DB.BY_ID[id]) addDevice(id, toBoard(e)); });
+
+    const b = board();
+    b.addEventListener('pointerdown', onDown);
+    b.addEventListener('pointermove', onMove);
+    b.addEventListener('pointerup', onUp);
+    b.addEventListener('pointercancel', onUp);
+    b.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e, view.s * (e.deltaY < 0 ? 1.12 : 1 / 1.12)); }, { passive: false });
+    window.addEventListener('resize', applyView);
+
+    $('#panel').addEventListener('click', onPanelClick);
+    $('#panel').addEventListener('change', onPanelChange);
+    $('#zin').onclick = () => zoomAt(null, view.s * 1.25);
+    $('#zout').onclick = () => zoomAt(null, view.s / 1.25);
+    $('#zfit').onclick = fit;
+    $('#undo').onclick = undo;
+    $('#play').onclick = () => {
+      playing = !playing; $('#play').classList.toggle('on', playing); $('#play').textContent = playing ? '■ Stop' : '▶ Start';
+      renderBoard();
+      if (playing) {
+        const red = result.issues.find(i => i.title === 'Keine Clock');
+        toast(red ? 'Grün pulsiert = läuft mit. Rot blinkt = bekommt keinen Start.' : 'Alle Sequencer bekommen den Start. Grün pulsiert im Takt.', !!red);
+      }
+    };
+    $('#master').onchange = e => setMaster(e.target.value || null);
+    $('#setupName').onchange = e => { state.name = e.target.value; save(); };
+    $('#tw').onchange = e => { snapshot(); state.table.w = Math.max(30, +e.target.value || 160); commit(); };
+    $('#td').onchange = e => { snapshot(); state.table.d = Math.max(20, +e.target.value || 80); commit(); };
+    $('#menuBtn').onclick = e => { e.stopPropagation(); $('#menu').classList.toggle('open'); };
+    document.addEventListener('click', () => $('#menu').classList.remove('open'));
+    $('#menu').addEventListener('click', e => {
+      const a = e.target.dataset.a; if (!a) return;
+      if (a === 'new') { snapshot(); state = blank(); sel = null; commit(); fit(); }
+      if (a === 'example') { snapshot(); state = example(); sel = null; commit(); fit(); }
+      if (a === 'share') shareLink();
+      if (a === 'export') exportJson();
+      if (a === 'import') $('#file').click();
+      if (a === 'print') printOut();
+    });
+    $('#file').onchange = e => {
+      const f = e.target.files[0]; if (!f) return;
+      f.text().then(t => { snapshot(); state = sanitize(JSON.parse(t)); sel = null; commit(); fit(); toast('Setup geladen.'); }).catch(() => toast('Die Datei konnte nicht gelesen werden.', true));
+    };
+    document.addEventListener('keydown', e => {
+      if (e.target.matches('input, select, textarea')) return;
+      if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); undo(); }
+      if ((e.key === 'Delete' || e.key === 'Backspace') && sel) {
+        e.preventDefault(); tab = 'insp'; renderPanel();
+        const btn = $(sel.kind === 'item' ? '#delItem' : '#delCable'); if (btn) btn.click();
+      }
+      if (e.key === 'Escape') { pendingPort = null; sel = null; renderBoard(); renderPanel(); }
+    });
+    document.querySelector('.mobile-nav').addEventListener('click', e => {
+      const btn = e.target.closest('[data-m]'); if (!btn) return;
+      const m = btn.dataset.m;
+      document.querySelectorAll('.mobile-nav button').forEach(x => x.classList.toggle('on', x === btn));
+      $('#lib').classList.toggle('open', m === 'lib');
+      $('#panel').classList.toggle('open', ['check', 'cables', 'sheets', 'insp'].includes(m));
+      if (m !== 'lib' && m !== 'board') { tab = m; renderPanel(); }
+    });
+    document.querySelectorAll('.sheet-close').forEach(b => b.onclick = closeSheets);
+  }
+
+  document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', init) : init();
+})();
+
+</script>
+</body>
+</html>
