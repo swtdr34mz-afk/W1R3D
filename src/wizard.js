@@ -4,12 +4,12 @@
  * Reine Logik – läuft auch in Node (Tests).
  */
 (function (root) {
-  const ROLES = [
-    ['drums', 'Drums', 10], ['bass', 'Bass', 1], ['lead', 'Lead/Melodie', 2], ['pads', 'Flächen', 3],
-    ['chords', 'Akkorde', 4], ['fx', 'Effekte/Sounds', 5], ['none', 'egal', 0]
+  const tt = (de, en) => (root.W1R3D_LANG === 'en' ? en : de);
+  const roles = () => [
+    ['drums', 'Drums', 10], ['bass', 'Bass', 1], ['lead', tt('Lead/Melodie', 'Lead/melody'), 2], ['pads', tt('Flächen', 'Pads'), 3],
+    ['chords', tt('Akkorde', 'Chords'), 4], ['fx', tt('Effekte/Sounds', 'FX/sounds'), 5], ['none', tt('egal', 'any'), 0]
   ];
-  const ROLE_CH = Object.fromEntries(ROLES.map(r => [r[0], r[2]]));
-  const ROLE_NAME = Object.fromEntries(ROLES.map(r => [r[0], r[1]]));
+  const ROLE_CH = Object.fromEntries(roles().map(r => [r[0], r[2]]));
 
   /** Gerät, das sich als Master am besten eignet */
   function suggestMaster(devs) {
@@ -58,8 +58,8 @@
       it.s.clock = i === mi ? 'master' : (d.clock.recv ? 'slave' : 'free');
       it.s.txCh = [];
     });
-    if (mi < 0) notes.push('Keins deiner Geräte kann MIDI-Clock senden – die Geräte laufen jeweils im eigenen Tempo.');
-    else notes.push(`${devs[mi].name} ist dein Master: Dort drückst du auf Start, alle anderen laufen mit.`);
+    if (mi < 0) notes.push(tt('Keins deiner Geräte kann MIDI-Clock senden – die Geräte laufen jeweils im eigenen Tempo.', 'None of your devices can send MIDI clock – each one runs at its own tempo.'));
+    else notes.push(tt(`${devs[mi].name} ist dein Master: Dort drückst du auf Start, alle anderen laufen mit.`, `${devs[mi].name} is your master: press Start there and everything else follows.`));
 
     // Kanäle nach Rolle
     const taken = new Set();
@@ -78,8 +78,8 @@
     if (pi >= 0 && !devs[pi].notesOut) pi = -1;
     if (needsNotes.length && pi >= 0) {
       items[pi].s.txCh = [...new Set(needsNotes.filter(it => it !== items[pi]).map(it => it.s.rxCh))].sort((a, b) => a - b);
-      notes.push(`${devs[pi].name} spielt die Noten für ${needsNotes.filter(it => it !== items[pi]).map(it => `${db.BY_ID[it.dev].name} (Kanal ${it.s.rxCh})`).join(', ')}.`);
-    } else if (needsNotes.length) notes.push('Kein Gerät kann Noten senden – die Synths ohne eigenen Sequencer spielst du direkt.');
+      { const lst = needsNotes.filter(it => it !== items[pi]).map(it => `${db.BY_ID[it.dev].name} (${tt('Kanal', 'channel')} ${it.s.rxCh})`).join(', '); notes.push(tt(`${devs[pi].name} spielt die Noten für ${lst}.`, `${devs[pi].name} plays the notes for ${lst}.`)); }
+    } else if (needsNotes.length) notes.push(tt('Kein Gerät kann Noten senden – die Synths ohne eigenen Sequencer spielst du direkt.', 'No device can send notes – play the synths without a sequencer directly.'));
 
     // ---------- MIDI verteilen ----------
     const master = mi >= 0 ? items[mi] : null;
@@ -93,13 +93,13 @@
     const deadEnds = receivers.filter(r => !canPass(r)).length;
     const needHub = receivers.length >= 3 || (player && master && player !== master) || deadEnds > 1;
     if (ownHub) hub = addItem(ans.have.hub);
-    else if (needHub && master) { hub = addItem('generisch-midi-hub-4-4', receivers.length >= 3 ? `Für ${receivers.length} Geräte braucht jedes sein eigenes MIDI-Kabel.` : deadEnds > 1 ? 'Mehrere Geräte haben keinen MIDI-Thru und können nicht hintereinander hängen.' : 'Damit Takt vom Master und Noten vom Keyboard zusammenkommen.'); }
+    else if (needHub && master) { hub = addItem('generisch-midi-hub-4-4', receivers.length >= 3 ? tt(`Für ${receivers.length} Geräte braucht jedes sein eigenes MIDI-Kabel.`, `With ${receivers.length} devices each one needs its own MIDI cable.`) : deadEnds > 1 ? tt('Mehrere Geräte haben keinen MIDI-Thru und können nicht hintereinander hängen.', 'Several devices have no MIDI Thru and can\'t be daisy-chained.') : tt('Damit Takt vom Master und Noten vom Keyboard zusammenkommen.', 'So clock from the master and notes from the keyboard can merge.')); }
     if (hub) { hub.s = E.defaultSettings(db.BY_ID[hub.dev], [], db); }
 
     if (master) {
       const md = db.BY_ID[master.dev];
       const mOut = midiOut(md);
-      if (!mOut) notes.push(`${md.name} hat keinen MIDI-Out – Takt per USB reicht nur an Geräte mit USB-Host.`);
+      if (!mOut) notes.push(tt(`${md.name} hat keinen MIDI-Out – Takt per USB reicht nur an Geräte mit USB-Host.`, `${md.name} has no MIDI Out – clock via USB only reaches devices with a USB host.`));
       if (hub) {
         const hd = db.BY_ID[hub.dev];
         const hubIns = hd.ports.filter(p => p.dir === 'in'), hubOuts = hd.ports.filter(p => p.dir === 'out' || p.dir === 'thru');
@@ -116,7 +116,7 @@
         for (const r of rest) {
           const tp = tail && thruPort(db.BY_ID[tail.dev]);
           if (tp && connect(tail, tp.id, r, midiIn(db.BY_ID[r.dev]).id)) { if (tp.sw) tail.s.portMode[tp.id] = 'thru'; tail = r; }
-          else notes.push(`${db.BY_ID[r.dev].name} passt nicht mehr an den Hub – größerer Hub oder Thru-Box nötig.`);
+          else notes.push(tt(`${db.BY_ID[r.dev].name} passt nicht mehr an den Hub – größerer Hub oder Thru-Box nötig.`, `${db.BY_ID[r.dev].name} doesn\'t fit on the hub any more – you need a bigger hub or a Thru box.`));
         }
         if (player && player !== master) {
           const pOut = midiOut(db.BY_ID[player.dev]);
@@ -135,7 +135,7 @@
         const sorted = receivers.slice().sort((a, b) => !!thruPort(db.BY_ID[b.dev]) - !!thruPort(db.BY_ID[a.dev]));
         let prev = master, prevPort = mOut.id;
         for (const r of sorted) {
-          if (!prev || !connect(prev, prevPort, r, midiIn(db.BY_ID[r.dev]).id)) { notes.push(`${db.BY_ID[r.dev].name} bekommt keine Verbindung – dafür fehlt ein Thru. Ein MIDI-Hub löst das.`); continue; }
+          if (!prev || !connect(prev, prevPort, r, midiIn(db.BY_ID[r.dev]).id)) { notes.push(tt(`${db.BY_ID[r.dev].name} bekommt keine Verbindung – dafür fehlt ein Thru. Ein MIDI-Hub löst das.`, `${db.BY_ID[r.dev].name} can\'t be connected – a Thru is missing. A MIDI hub solves that.`)); continue; }
           const rd = db.BY_ID[r.dev], tp = thruPort(rd);
           if (tp) { if (tp.sw) r.s.portMode[tp.id] = 'thru'; prev = r; prevPort = tp.id; }
           else if (rd.softThru && midiOut(rd)) { r.s.softThru = true; prev = r; prevPort = midiOut(rd).id; }
@@ -146,7 +146,7 @@
       const host = md.ports.find(p => p.dir === 'host');
       for (const u of usbOnly) {
         if (host && connect(u, db.BY_ID[u.dev].ports.find(p => p.dir === 'usb').id, master, host.id)) continue;
-        notes.push(`${db.BY_ID[u.dev].name} hat nur USB-MIDI – dafür brauchst du einen USB-Host (z. B. USB-MIDI-Host-Hub).`);
+        notes.push(tt(`${db.BY_ID[u.dev].name} hat nur USB-MIDI – dafür brauchst du einen USB-Host (z. B. USB-MIDI-Host-Hub).`, `${db.BY_ID[u.dev].name} only has USB MIDI – you need a USB host for it (e.g. a USB MIDI host hub).`));
       }
     }
 
@@ -162,7 +162,7 @@
           const m = d.ports.filter(p => p.dir === 'ain' && !p.stereo).length, s = d.ports.filter(p => p.stereo).length / 2;
           return s >= stereo ? m + (s - stereo) >= mono : m - 2 * (stereo - s) >= mono;
         }) || db.BY_ID['generisch-mixer-16-kanale-8-mono-4-stereo'];
-      mixer = addItem(pick.id, `Damit du alle ${makers.length} Klangerzeuger gleichzeitig hörst.`);
+      mixer = addItem(pick.id, tt(`Damit du alle ${makers.length} Klangerzeuger gleichzeitig hörst.`, `So you can hear all ${makers.length} sound sources at once.`));
     }
     if (mixer) {
       mixer.s = E.defaultSettings(db.BY_ID[mixer.dev], [], db);
@@ -177,12 +177,12 @@
         if ((L && R) || ST) {
           let slot = freeSt.shift();
           if (!slot && freeMono.length >= 2) slot = [freeMono.shift(), freeMono.shift()];
-          if (!slot) { notes.push(`Für ${db.BY_ID[m.dev].name} ist am Mixer kein Kanal mehr frei.`); continue; }
+          if (!slot) { notes.push(tt(`Für ${db.BY_ID[m.dev].name} ist am Mixer kein Kanal mehr frei.`, `No mixer channel left for ${db.BY_ID[m.dev].name}.`)); continue; }
           if (ST) { connect(m, ST.id, mixer, slot[0].id, { jack: 'Y' }); used.delete(m.uid + '|' + ST.id); connect(m, ST.id, mixer, slot[1].id, { jack: 'Y' }); }
           else { connect(m, L.id, mixer, slot[0].id); connect(m, R.id, mixer, slot[1].id); }
         } else if (M) {
           const slot = freeMono.shift() || (freeSt.length ? freeSt.shift()[0] : null);
-          if (!slot) { notes.push(`Für ${db.BY_ID[m.dev].name} ist am Mixer kein Kanal mehr frei.`); continue; }
+          if (!slot) { notes.push(tt(`Für ${db.BY_ID[m.dev].name} ist am Mixer kein Kanal mehr frei.`, `No mixer channel left for ${db.BY_ID[m.dev].name}.`)); continue; }
           connect(m, M.id, mixer, slot.id);
         }
       }
@@ -192,7 +192,7 @@
         const mo = audioOuts(xd);
         connect(mixer, mo.find(p => p.ch === 'L').id, mon, 'xL');
         connect(mixer, mo.find(p => p.ch === 'R').id, mon, 'xR');
-      } else notes.push(`Kopfhörer oder Boxen kommen an den ${xd.name}.`);
+      } else notes.push(tt(`Kopfhörer oder Boxen kommen an den ${xd.name}.`, `Headphones or speakers go into the ${xd.name}.`));
     }
 
     // ---------- Aufstellung: hinten Verteiler/Mixer, Mitte Desktop-Geräte, vorne Keyboards + Master ----------
@@ -214,7 +214,7 @@
     }
     const table = { w: Math.max(120, Math.ceil(maxW / 10) * 10), d: Math.max(60, Math.ceil((y - 6) / 10) * 10) };
 
-    const state = { name: 'Mein Setup (Assistent)', table, items: items.map(({ suggested, ...it }) => it), cables, dims: {} };
+    const state = { name: tt('Mein Setup (Assistent)', 'My setup (wizard)'), table, items: items.map(({ suggested, ...it }) => it), cables, dims: {} };
     state.suggested = items.filter(it => it.suggested).map(it => it.uid);
     return { state, notes, suggested };
   }
@@ -224,19 +224,19 @@
     have = have || {};
     const need = { din: 0, trs: 0, usb: 0 };
     for (const c of cableList) {
-      if (/^MIDI-Kabel 5-pol DIN/.test(c.label)) need.din += c.n;
-      else if (/^3,5-mm-Klinkenkabel Stereo/.test(c.label)) need.trs += c.n;
-      else if (/^USB-Kabel/.test(c.label)) need.usb += c.n;
+      if (/^MIDI-Kabel 5-pol DIN|^MIDI cable 5-pin DIN/.test(c.label)) need.din += c.n;
+      else if (/^3,5-mm-Klinkenkabel Stereo|^3.5 mm stereo jack cable/.test(c.label)) need.trs += c.n;
+      else if (/^USB-Kabel|^USB cable/.test(c.label)) need.usb += c.n;
     }
     const out = [];
-    if (need.din > (have.din || 0)) out.push(`${need.din - (have.din || 0)} × MIDI-Kabel 5-pol DIN`);
-    if (need.trs > (have.trs || 0)) out.push(`${need.trs - (have.trs || 0)} × 3,5-mm-Klinkenkabel Stereo (TRS)`);
-    if (need.usb > (have.usb || 0)) out.push(`${need.usb - (have.usb || 0)} × USB-Kabel`);
-    for (const c of cableList) if (/^Adapter|^TRS-MIDI-Konverter|^Y-Kabel|^Klinkenkabel/.test(c.label)) out.push(`${c.n} × ${c.label}${c.len ? ` (${c.len >= 100 ? String(c.len / 100).replace('.', ',') + ' m' : c.len + ' cm'})` : ''}`);
+    if (need.din > (have.din || 0)) out.push(`${need.din - (have.din || 0)} × ${tt('MIDI-Kabel 5-pol DIN', 'MIDI cable 5-pin DIN')}`);
+    if (need.trs > (have.trs || 0)) out.push(`${need.trs - (have.trs || 0)} × ${tt('3,5-mm-Klinkenkabel Stereo (TRS)', '3.5 mm stereo jack cable (TRS)')}`);
+    if (need.usb > (have.usb || 0)) out.push(`${need.usb - (have.usb || 0)} × ${tt('USB-Kabel', 'USB cable')}`);
+    for (const c of cableList) if (/^Adapter|^TRS-MIDI-Konverter|^TRS MIDI converter|^Y-Kabel|^Y cable|^Klinkenkabel|^Jack cable/.test(c.label)) out.push(`${c.n} × ${c.label}${c.len ? ` (${c.len >= 100 ? String(c.len / 100).replace('.', root.W1R3D_LANG === 'en' ? '.' : ',') + ' m' : c.len + ' cm'})` : ''}`);
     return out;
   }
 
-  const api = { ROLES, ROLE_NAME, suggestMaster, buildSetup, shopping };
+  const api = { get ROLES() { return roles(); }, get ROLE_NAME() { return Object.fromEntries(roles().map(r => [r[0], r[1]])); }, suggestMaster, buildSetup, shopping };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.W1R3D_WIZARD = api;
 })(typeof window !== 'undefined' ? window : globalThis);

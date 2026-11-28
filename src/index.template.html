@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>W1R3D – DAWless Setup Planner</title>
-<meta name="description" content="Plane dein DAWless-Setup: Synths auf den Tisch ziehen, verkabeln und prüfen lassen, ob Clock, Start/Stop und Noten ankommen.">
+<meta name="description" data-en="Plan your DAWless setup: drag synths onto the table, cable them up and check that clock, start/stop and notes arrive." content="Plane dein DAWless-Setup: Synths auf den Tisch ziehen, verkabeln und prüfen lassen, ob Clock, Start/Stop und Noten ankommen.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2307090b'/%3E%3Cpath d='M6 22 C6 8, 26 8, 26 22' fill='none' stroke='%2322d3ee' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='6' cy='23' r='3' fill='%2322d3ee'/%3E%3Ccircle cx='26' cy='23' r='3' fill='%2322d3ee'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,23 +16,24 @@
 <div class="app">
   <header class="top">
     <div class="logo"><span class="word">W1R3D</span><small>DAWLESS SETUP PLANNER</small></div>
-    <input class="setup-name" id="setupName" aria-label="Name des Setups">
+    <input class="setup-name" id="setupName" aria-label="Name des Setups" data-en-aria="Setup name">
     <label class="field">Master <select id="master"></select></label>
-    <label class="field beginner-toggle"><input type="checkbox" id="beginner"> Einsteiger</label>
-    <button class="btn" id="wizBtn" title="Assistent: Setup Schritt für Schritt bauen">✦ Assistent</button>
-    <label class="field hide-m">Tisch <input type="number" id="tw" min="30" step="10"> × <input type="number" id="td" min="20" step="10"> cm</label>
+    <label class="field beginner-toggle"><input type="checkbox" id="beginner"> <span data-en="Beginner">Einsteiger</span></label>
+    <button class="btn" id="wizBtn" title="Assistent: Setup Schritt für Schritt bauen" data-en-title="Wizard: build your setup step by step" data-en="✦ Wizard">✦ Assistent</button>
+    <label class="field hide-m"><span data-en="Table">Tisch</span> <input type="number" id="tw" min="30" step="10"> × <input type="number" id="td" min="20" step="10"> cm</label>
     <div class="spacer"></div>
-    <button class="btn ghost hide-m" id="undo" title="Rückgängig (Strg+Z)">↶</button>
+    <button class="btn ghost lang-btn" id="langBtn" title="Switch to English" data-en-title="Auf Deutsch umschalten" data-en="DE">EN</button>
+    <button class="btn ghost hide-m" id="undo" title="Rückgängig (Strg+Z)" data-en-title="Undo (Ctrl+Z)">↶</button>
     <div class="menu-wrap">
       <button class="btn" id="menuBtn">Setup ▾</button>
       <div class="menu" id="menu">
-        <button data-a="wizard">Assistent: Setup bauen lassen</button>
-        <button data-a="new">Neues leeres Setup</button>
-        <button data-a="example">Beispiel-Setup laden</button>
-        <button data-a="share">Link zum Teilen kopieren</button>
-        <button data-a="export">Als Datei speichern</button>
-        <button data-a="import">Datei öffnen …</button>
-        <button data-a="print">Drucken / PDF (Plan, Kabel, Zettel)</button>
+        <button data-a="wizard" data-en="Wizard: build a setup for me">Assistent: Setup bauen lassen</button>
+        <button data-a="new" data-en="New empty setup">Neues leeres Setup</button>
+        <button data-a="example" data-en="Load example setup">Beispiel-Setup laden</button>
+        <button data-a="share" data-en="Copy share link">Link zum Teilen kopieren</button>
+        <button data-a="export" data-en="Save as file">Als Datei speichern</button>
+        <button data-a="import" data-en="Open file …">Datei öffnen …</button>
+        <button data-a="print" data-en="Print / PDF (plan, cables, sheets)">Drucken / PDF (Plan, Kabel, Zettel)</button>
       </div>
     </div>
     <input type="file" id="file" accept=".json,application/json" hidden>
@@ -40,38 +41,38 @@
   </header>
   <main class="layout">
     <aside class="lib" id="lib">
-      <button class="btn small sheet-close">Schließen</button>
+      <button class="btn small sheet-close" data-en="Close">Schließen</button>
       <div class="lib-head">
-        <input class="search" id="search" type="search" placeholder="Synth suchen … z. B. Digitakt, volca, Moog">
+        <input class="search" id="search" type="search" placeholder="Synth suchen … z. B. Digitakt, volca, Moog" data-en-ph="Search synths … e.g. Digitakt, volca, Moog">
         <div class="chips" id="chips"></div>
       </div>
       <div class="lib-list" id="libList"></div>
     </aside>
     <section class="stage" id="stage">
       <svg id="board" xmlns="http://www.w3.org/2000/svg"><g id="layer"></g></svg>
-      <div class="empty-hint" id="emptyHint"><div><b>Tisch leer</b><div class="ln">Geräte links antippen oder herziehen</div><div class="ln">Buchse → Buchse ziehen = Kabel</div><div class="ln">Neu dabei? Oben auf ✦ Assistent<span class="cur"></span></div></div></div>
+      <div class="empty-hint" id="emptyHint"><div><b data-en="Table empty">Tisch leer</b><div class="ln" data-en="Tap or drag devices from the left">Geräte links antippen oder herziehen</div><div class="ln" data-en="Drag port → port = cable">Buchse → Buchse ziehen = Kabel</div><div class="ln" data-en="New here? Hit ✦ Wizard at the top<span class=&quot;cur&quot;></span>">Neu dabei? Oben auf ✦ Assistent<span class="cur"></span></div></div></div>
       <button class="btn play" id="play">Start</button>
       <div class="toast" id="toast"></div>
-      <div class="stage-hint">Ziehen = verschieben · Buchse → Buchse = Kabel · Mausrad = Zoom · leere Fläche ziehen = Ansicht schieben</div>
-      <div class="layer-tools"><button class="btn small on" data-layer="all">Alles</button><button class="btn small" data-layer="midi">MIDI</button><button class="btn small" data-layer="audio">Audio</button></div>
-      <div class="stage-tools"><button class="btn small" id="zout">−</button><button class="btn small" id="zfit">Alles</button><button class="btn small" id="zin">+</button></div>
+      <div class="stage-hint" data-en="Drag = move · port → port = cable · mouse wheel = zoom · drag empty space = pan">Ziehen = verschieben · Buchse → Buchse = Kabel · Mausrad = Zoom · leere Fläche ziehen = Ansicht schieben</div>
+      <div class="layer-tools"><button class="btn small on" data-layer="all" data-en="All">Alles</button><button class="btn small" data-layer="midi">MIDI</button><button class="btn small" data-layer="audio">Audio</button></div>
+      <div class="stage-tools"><button class="btn small" id="zout">−</button><button class="btn small" id="zfit" data-en="Fit">Alles</button><button class="btn small" id="zin">+</button></div>
     </section>
     <aside class="panel" id="panel">
-      <button class="btn small sheet-close">Schließen</button>
+      <button class="btn small sheet-close" data-en="Close">Schließen</button>
       <div class="tabs" id="tabs"></div>
       <div class="pane" id="pane"></div>
     </aside>
   </main>
   <div class="status" id="status"></div>
   <nav class="mobile-nav">
-    <button data-m="lib">Geräte</button>
-    <button data-m="board" class="on">Tisch</button>
+    <button data-m="lib" data-en="Devices">Geräte</button>
+    <button data-m="board" class="on" data-en="Table">Tisch</button>
     <button data-m="check" id="mnavCheck">Prüfung</button>
-    <button data-m="cables">Kabel</button>
-    <button data-m="sheets">Zettel</button>
+    <button data-m="cables" data-en="Cables">Kabel</button>
+    <button data-m="sheets" data-en="Sheets">Zettel</button>
   </nav>
 </div>
-<div class="wiz" id="wiz"><div class="wiz-box" id="wizBox" role="dialog" aria-label="Einsteiger-Assistent"></div></div>
+<div class="wiz" id="wiz"><div class="wiz-box" id="wizBox" role="dialog" aria-label="Einsteiger-Assistent" data-en-aria="Beginner wizard"></div></div>
 <div id="printout"></div>
 <!--SCRIPTS-->
 </body>

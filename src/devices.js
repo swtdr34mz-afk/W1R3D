@@ -261,6 +261,26 @@
     ['Generisch', 'Kopfhörer am Mixer', 'monitor', 20, 18, '', '#25262a', { au: 'xi*2' }],
   ];
 
+  const en = () => root.W1R3D_LANG === 'en';
+  const TYPE_LABEL_EN = {
+    synth: 'Synth (desktop/module)', keys: 'Keyboard synth', drum: 'Drum machine', groove: 'Groovebox/sampler',
+    seq: 'Sequencer', ctrl: 'Controller', hub: 'MIDI hub', thru: 'Thru box', merge: 'MIDI merger', usbhub: 'USB host hub',
+    mixer: 'Mixer', interface: 'Audio interface', monitor: 'Speakers/headphones'
+  };
+  const NAME_EN = {
+    'Generisch': 'Generic',
+    'MIDI-Hub 4 × 4': 'MIDI hub 4 × 4', 'MIDI-Thru-Box 1 → 4': 'MIDI Thru box 1 → 4', 'MIDI-Merger 2 → 1': 'MIDI merger 2 → 1',
+    'USB-MIDI-Host-Hub (4 × USB)': 'USB MIDI host hub (4 × USB)',
+    'Studiomonitore (Paar)': 'Studio monitors (pair)', 'Kopfhörer am Mixer': 'Headphones on the mixer'
+  };
+  const nameEn = n => NAME_EN[n] || n.replace(/^Mixer (\d+) Kanäle/, 'Mixer $1 channels').replace(/^Audio-Interface/, 'Audio interface');
+  const QUIRK_EN = {
+    'Routing-Matrix: welcher Eingang auf welchen Ausgang geht, wird am Gerät eingestellt.': 'Routing matrix: which input goes to which output is set on the device.',
+    'Nur MIDI In – muss am Ende einer Kette stehen.': 'MIDI In only – has to sit at the end of a chain.',
+    'MIDI-Kanal wird beim Einschalten eingestellt (siehe Handbuch).': 'The MIDI channel is set at power-on (see the manual).',
+    'Kein MIDI Thru – leitet nichts weiter.': 'No MIDI Thru – passes nothing on.',
+    'Kein MIDI Out – nur In und Thru.': 'No MIDI Out – only In and Thru.'
+  };
   const TYPE_LABEL = {
     synth: 'Synth (Desktop/Modul)', keys: 'Keyboard-Synth', drum: 'Drum Machine', groove: 'Groovebox/Sampler',
     seq: 'Sequencer', ctrl: 'Controller', hub: 'MIDI-Hub', thru: 'Thru-Box', merge: 'MIDI-Merger', usbhub: 'USB-Host-Hub',
@@ -336,18 +356,22 @@
     ports = (ports + ' ' + au).trim();
     const c = o.c || '-';
     return {
-      id: slug(maker + ' ' + name), maker, name, type, typeLabel: TYPE_LABEL[type],
+      id: slug(maker + ' ' + name), maker_de: maker, name_de: name, type,
       w, d, color, ports: parsePorts(ports),
       clock: { send: c.includes('s'), recv: c.includes('r') },
       softThru: o.th === 'soft', seq: !!o.seq, notesOut: !!o.nt, rx: !!o.rx, ch: o.ch || 1,
       tracks: o.tr || 1, keys: o.k || 0, router: !!def.router, audioDev: !!def.audio,
-      quirks: o.q || [], checked: !!o.ok, dimsChecked: !!o.md,
-      menu: { ch: o.mc || null, clock: o.mk || null, thru: o.mt || null }
+      quirks_de: o.q || [], checked: !!o.ok, dimsChecked: !!o.md,
+      menu: { ch: o.mc || null, clock: o.mk || null, thru: o.mt || null },
+      get maker() { return en() ? (NAME_EN[this.maker_de] || this.maker_de) : this.maker_de; },
+      get name() { return en() ? nameEn(this.name_de) : this.name_de; },
+      get typeLabel() { return (en() ? TYPE_LABEL_EN : TYPE_LABEL)[this.type]; },
+      get quirks() { return en() ? this.quirks_de.map(q => QUIRK_EN[q] || q) : this.quirks_de; }
     };
   });
 
   const BY_ID = Object.fromEntries(DEVICES.map(d => [d.id, d]));
-  const api = { DEVICES, BY_ID, TYPE_LABEL, parsePorts };
+  const api = { DEVICES, BY_ID, get TYPE_LABEL() { return en() ? TYPE_LABEL_EN : TYPE_LABEL; }, parsePorts };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.W1R3D_DEVICES = api;
 })(typeof window !== 'undefined' ? window : globalThis);
