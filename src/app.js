@@ -75,6 +75,7 @@
     renderBoard();
     renderPanel();
     renderTop();
+    renderStatus();
   }
 
   // ---------- Toast ----------
@@ -196,10 +197,19 @@
     return pt.matrixTransform(b.getScreenCTM().inverse());
   }
 
+  const PLUG = 2.1; // Steckerlänge in cm
   function cablePath(a, b) {
     const dist = Math.hypot(a.x - b.x, a.y - b.y);
     const lift = 5 + dist * 0.22;
-    return `M${a.x} ${a.y} C${a.x} ${a.y - lift}, ${b.x} ${b.y - lift}, ${b.x} ${b.y}`;
+    const ay = a.y - PLUG, by = b.y - PLUG;
+    return `M${a.x} ${ay} C${a.x} ${ay - lift}, ${b.x} ${by - lift}, ${b.x} ${by}`;
+  }
+  // Stecker von oben: Knickschutz + Steckerkörper mit Metallglanz und farbigem Ring
+  function plug(pt, con) {
+    const w = con === 'din' ? 1.35 : con === 'usb' ? 1.15 : con === 'audio' ? 1.05 : 0.8;
+    const col = { din: '#00f6ff', trs: '#ff2bd6', usb: '#c9d3d6', audio: '#ff8a3d' }[con] || '#00f6ff';
+    const x = pt.x - w / 2, y = pt.y - PLUG;
+    return `<g pointer-events="none"><rect x="${x + 0.15}" y="${y + 0.35}" width="${w}" height="${PLUG}" rx="0.25" fill="#000" opacity="0.5"/><rect x="${pt.x - w * 0.3}" y="${y - 0.8}" width="${w * 0.6}" height="1" rx="0.25" fill="#1b1e21" stroke="#000" stroke-width="0.05"/><rect x="${x}" y="${y}" width="${w}" height="${PLUG - 0.25}" rx="0.22" fill="url(#g-plug)"/><rect x="${x}" y="${y + PLUG - 0.8}" width="${w}" height="0.26" fill="${col}"/><rect x="${x}" y="${y + PLUG - 0.8}" width="${w}" height="0.26" fill="${col}" opacity="0.6" filter="url(#f-glow)"/><rect x="${x + w * 0.18}" y="${y + 0.15}" width="${w * 0.14}" height="${PLUG - 0.6}" rx="0.06" fill="#fff" opacity="0.18"/></g>`;
   }
   function conOfCable(c) {
     const pf = dev(item(c.from.uid)).ports.find(p => p.id === c.from.port), pt = dev(item(c.to.uid)).ports.find(p => p.id === c.to.port);
@@ -222,10 +232,17 @@
     const T = state.table;
     const marks = issueMarks();
     const used = new Set(state.cables.flatMap(c => [c.from.uid + '|' + c.from.port, c.to.uid + '|' + c.to.port]));
-    let s = `<rect class="table-surface" x="0" y="0" width="${T.w}" height="${T.d}" rx="1.2"/>`;
-    for (let x = 10; x < T.w; x += 10) s += `<line x1="${x}" y1="0" x2="${x}" y2="${T.d}" stroke="#16212a" stroke-width="0.08"/>`;
-    for (let y = 10; y < T.d; y += 10) s += `<line x1="0" y1="${y}" x2="${T.w}" y2="${y}" stroke="#16212a" stroke-width="0.08"/>`;
-    s += `<text x="0.5" y="${T.d + 2.4}" font-size="1.5" fill="#3b4d5a" font-family="monospace">Tisch ${T.w} × ${T.d} cm</text>`;
+    // Tischplatte: matt, leichte Maserung, Lichtkegel oben links, Kante mit Tiefe
+    let s = `<rect x="-0.6" y="-0.6" width="${T.w + 1.2}" height="${T.d + 2.4}" rx="1.6" fill="url(#g-desk-edge)"/>`;
+    s += `<rect x="0" y="0" width="${T.w}" height="${T.d}" rx="1.2" fill="#0a0c0d"/>`;
+    s += `<rect x="0" y="0" width="${T.w}" height="${T.d}" rx="1.2" fill="#888" filter="url(#f-desk)"/>`;
+    s += `<rect x="0" y="0" width="${T.w}" height="${T.d}" rx="1.2" fill="url(#g-spot)"/>`;
+    s += `<rect x="0" y="0" width="${T.w}" height="${T.d}" rx="1.2" fill="url(#g-vignette)"/>`;
+    s += `<rect x="0.15" y="0.15" width="${T.w - 0.3}" height="${T.d - 0.3}" rx="1.1" fill="none" stroke="#00f6ff" stroke-opacity="0.08" stroke-width="0.12"/>`;
+    // Messmarken wie am Oszilloskop: kleine Kreuze alle 10 cm statt Raster
+    for (let x = 10; x < T.w; x += 10) for (let y = 10; y < T.d; y += 10) s += `<path d="M${x - 0.35} ${y}h0.7M${x} ${y - 0.35}v0.7" stroke="#1d4246" stroke-width="0.06" opacity="0.7"/>`;
+    for (let x = 0; x <= T.w; x += 10) s += `<path d="M${x} ${T.d + 1.2}v${x % 50 ? 0.5 : 0.9}" stroke="#1d4246" stroke-width="0.08"/>`;
+    s += `<text x="${T.w}" y="${T.d + 3.6}" text-anchor="end" font-size="1.15" fill="#3f6366" font-family="JetBrains Mono, monospace" letter-spacing="0.2">TISCH ${T.w} × ${T.d} CM</text>`;
 
     // Geräte
     const clockHear = new Set(), dead = new Set();
@@ -247,24 +264,29 @@
       s += `<g class="${cls.join(' ')}" data-uid="${it.uid}" transform="translate(${it.x} ${it.y})">${devVisual(d, true)}<rect class="outline" x="-0.4" y="-0.4" width="${d.w + 0.8}" height="${d.d + 0.8}" rx="1.2"/>`;
       const r = role(it);
       if (!d.router && !d.audioDev && (d.clock.send || d.clock.recv)) {
-        const col = r === 'master' ? '#22d3ee' : r === 'slave' ? '#2b3945' : '#1a1f24', txt = r === 'master' ? 'MASTER' : r === 'slave' ? 'SLAVE' : 'FREI';
-        s += `<g transform="translate(${d.w - 4.6} ${d.d + 0.9})"><rect width="4.6" height="1.6" rx="0.4" fill="${col}" stroke="#22d3ee" stroke-opacity="${r === 'master' ? 0 : 0.5}" stroke-width="0.08"/><text x="2.3" y="1.15" font-size="0.9" text-anchor="middle" fill="${r === 'master' ? '#001014' : '#cfe8ee'}" font-weight="700" font-family="sans-serif">${txt}</text></g>`;
+        const txt = r === 'master' ? 'MASTER' : r === 'slave' ? 'SLAVE' : 'FREI';
+        s += `<g transform="translate(${d.w - 5} ${d.d + 1})" ${r === 'master' ? 'filter="url(#f-glow)"' : ''}><rect width="5" height="1.5" rx="0.1" fill="${r === 'master' ? '#00f6ff' : '#000'}" stroke="#00f6ff" stroke-opacity="${r === 'master' ? 1 : 0.45}" stroke-width="0.07"/><text x="2.5" y="1.06" font-size="0.82" text-anchor="middle" fill="${r === 'master' ? '#000' : '#9fe9ec'}" font-weight="700" font-family="JetBrains Mono, monospace" letter-spacing="0.12">${txt}</text></g>`;
       }
-      if ((state.suggested || []).includes(it.uid)) s += `<rect x="-0.9" y="-0.9" width="${d.w + 1.8}" height="${d.d + 1.8}" rx="1.4" fill="none" stroke="#facc15" stroke-width="0.25" stroke-dasharray="1 0.6"/><g transform="translate(0 ${d.d + 0.9})"><rect width="6.4" height="1.6" rx="0.4" fill="#facc15"/><text x="3.2" y="1.15" font-size="0.9" text-anchor="middle" fill="#201a00" font-weight="700" font-family="sans-serif">VORSCHLAG</text></g>`;
+      if ((state.suggested || []).includes(it.uid)) s += `<rect x="-0.9" y="-0.9" width="${d.w + 1.8}" height="${d.d + 1.8}" rx="1.4" fill="none" stroke="#ffd36b" stroke-width="0.2" stroke-dasharray="1 0.6"/><g transform="translate(0 ${d.d + 1})"><rect width="6.6" height="1.5" rx="0.1" fill="#ffd36b"/><text x="3.3" y="1.06" font-size="0.82" text-anchor="middle" fill="#201a00" font-weight="700" font-family="JetBrains Mono, monospace" letter-spacing="0.1">VORSCHLAG</text></g>`;
       s += `</g>`;
     }
     // Kabel
+    let plugs = '';
     for (const c of state.cables) {
       const F = item(c.from.uid), Tt = item(c.to.uid);
       const a = E.portPos(F, dev(F), c.from.port), b = E.portPos(Tt, dev(Tt), c.to.port);
       const p = cablePath(a, b), con = conOfCable(c);
       if (layer === 'midi' && con === 'audio' || layer === 'audio' && con !== 'audio') continue;
       const isSel = sel && sel.kind === 'cable' && sel.id === c.id;
-      s += `<path class="cable shadow" d="${p}" transform="translate(0.15 0.3)"/>`;
+      s += `<path class="cable shadow" d="${p}" transform="translate(0.35 0.7)"/>`;
+      s += `<path class="cable body" d="${p}"/>`;
       s += `<path class="cable main ${con} ${c.jack === 'TS' && con === 'audio' ? 'ts' : ''} ${marks.badCables.has(c.id) ? 'broken' : marks.warnCables.has(c.id) ? 'warnc' : ''} ${isSel ? 'sel' : ''}" d="${p}"/>`;
+      s += `<path class="cable shine" d="${p}"/>`;
+      plugs += plug(a, con) + plug(b, con);
       if (playing && (result.carry[c.id] || []).includes('clock')) s += `<path class="cable flow" d="${p}"/>`;
       s += `<path class="cable hit" data-cable="${c.id}" d="${p}"><title>${esc(cableTitle(c))}</title></path>`;
     }
+    s += plugs;
     // Buchsen
     for (const it of state.items) {
       const d = dev(it);
@@ -273,15 +295,30 @@
         const au = E.isAudio(p);
         if (layer === 'midi' && au || layer === 'audio' && !au) return;
         const pos = E.portPos(it, d, p.id), k = it.uid + '|' + p.id;
-        const ly = pos.y - 1.35 - (dense && pi % 2 ? 1.0 : 0);
+        const ly = pos.y + 1.85 + (dense && pi % 2 ? 0.95 : 0);
         const cls = `port ${au ? 'audio' : p.con} ${used.has(k) ? 'used' : ''} ${pendingPort && pendingPort.uid === it.uid && pendingPort.port === p.id ? 'pending' : ''}`;
         const lbl = p.con === 'trs' ? `${p.label}·${p.trs}` : p.label;
-        s += `<g class="${cls}" data-puid="${it.uid}" data-port="${p.id}"><circle class="hit" cx="${pos.x}" cy="${pos.y}" r="1.6"/><circle class="ring" cx="${pos.x}" cy="${pos.y}" r="0.95"/><circle class="jack" cx="${pos.x}" cy="${pos.y}" r="0.62"/><text x="${pos.x}" y="${ly}" text-anchor="middle">${esc(lbl)}</text><title>${esc(d.name + ' · ' + p.label + ' (' + E.describeCon(p) + ')')}</title></g>`;
+        const lw = Math.max(1.6, lbl.length * 0.42 + 0.5);
+        s += `<g class="${cls}" data-puid="${it.uid}" data-port="${p.id}"><circle class="hit" cx="${pos.x}" cy="${pos.y}" r="1.7"/>${socket(pos, p)}<rect class="lblbg" x="${pos.x - lw / 2}" y="${ly - 0.62}" width="${lw}" height="0.86" rx="0.12"/><text class="lbl" x="${pos.x}" y="${ly}" text-anchor="middle">${esc(lbl)}</text><title>${esc(d.name + ' · ' + p.label + ' (' + E.describeCon(p) + ')')}</title></g>`;
       });
     }
     s += `<path id="tempCable" class="temp-cable" d=""/>`;
     board().querySelector('#layer').innerHTML = s;
     $('#emptyHint').style.display = state.items.length ? 'none' : 'grid';
+  }
+
+  // Buchsen von oben: DIN mit Pins, Klinke mit Mutter, USB eckig – farbiger Ring zeigt die Art
+  function socket(pos, p) {
+    const { x, y } = pos;
+    if (p.con === 'usb') return `<rect x="${x - 0.75}" y="${y - 0.45}" width="1.5" height="0.9" rx="0.15" fill="url(#g-metal)"/><rect x="${x - 0.55}" y="${y - 0.25}" width="1.1" height="0.5" rx="0.08" fill="#050607"/><rect class="glow" x="${x - 0.95}" y="${y - 0.65}" width="1.9" height="1.3" rx="0.25"/>`;
+    if (p.con === 'din') {
+      let pins = '';
+      for (let k = 0; k < 5; k++) { const a = Math.PI * (0.15 + k * 0.175); pins += `<circle cx="${(x + Math.cos(a + Math.PI) * 0.38).toFixed(2)}" cy="${(y + Math.sin(a + Math.PI) * 0.38 * -1).toFixed(2)}" r="0.07" fill="#9aa3a7"/>`; }
+      return `<circle cx="${x}" cy="${y}" r="0.88" fill="url(#g-metal)"/><circle cx="${x}" cy="${y}" r="0.68" fill="#050607"/>${pins}<circle class="glow" cx="${x}" cy="${y}" r="1.1"/>`;
+    }
+    const r = p.con === 'j35' || p.con === 'trs' ? 0.45 : 0.6;
+    const nut = [0, 1, 2, 3, 4, 5].map(k => { const a = Math.PI / 3 * k + Math.PI / 6; return `${(x + Math.cos(a) * r * 1.6).toFixed(2)},${(y + Math.sin(a) * r * 1.6).toFixed(2)}`; }).join(' ');
+    return `<polygon points="${nut}" fill="url(#g-metal)"/><circle cx="${x}" cy="${y}" r="${r}" fill="#050607"/><circle class="glow" cx="${x}" cy="${y}" r="${r * 1.95}"/>`;
   }
 
   function cableTitle(c) {
@@ -340,7 +377,7 @@
       if (Math.hypot(pt.x - drag.start.x, pt.y - drag.start.y) > 0.8) drag.moved = true;
       const F = item(drag.from.uid);
       const a = E.portPos(F, dev(F), drag.from.port);
-      board().querySelector('#tempCable').setAttribute('d', cablePath(a, pt));
+      board().querySelector('#tempCable').setAttribute('d', `M${a.x} ${a.y} C${a.x} ${a.y - 6}, ${pt.x} ${pt.y - 6}, ${pt.x} ${pt.y}`);
     } else if (drag.kind === 'pan') {
       const scale = 5 * view.s;
       if (Math.abs(ev.clientX - drag.cx) + Math.abs(ev.clientY - drag.cy) > 3) drag.moved = true;
@@ -604,6 +641,14 @@
   }
 
   // ---------- Kopfzeile ----------
+  function renderStatus() {
+    const st = $('#status'); if (!st) return;
+    const nr = result.issues.filter(i => i.level === 'red').length, ny = result.issues.filter(i => i.level === 'yellow').length;
+    const m = state.items.find(it => role(it) === 'master' && !dev(it).router && !dev(it).audioDev);
+    const midi = state.cables.filter(c => conOfCable(c) !== 'audio').length, aud = state.cables.length - midi;
+    st.innerHTML = `<span class="lv"><i></i>Live-Plan</span><span>Geräte <b>${state.items.length}</b></span><span>MIDI-Kabel <b>${midi}</b></span><span>Audio-Kabel <b>${aud}</b></span><span>Master <b>${m ? esc(dev(m).name) : '–'}</b></span><span class="${nr ? 'bad' : 'ok'}">Fehler <b>${nr}</b></span><span>Hinweise <b>${ny}</b></span>`;
+  }
+
   function renderTop() {
     const senders = state.items.filter(it => dev(it).clock.send && !dev(it).router && !dev(it).audioDev);
     $('#beginner').checked = beginner;
@@ -813,7 +858,7 @@
     $('#zfit').onclick = fit;
     $('#undo').onclick = undo;
     $('#play').onclick = () => {
-      playing = !playing; $('#play').classList.toggle('on', playing); $('#play').textContent = playing ? '■ Stop' : '▶ Start';
+      playing = !playing; $('#play').classList.toggle('on', playing); $('#play').textContent = playing ? 'Stop' : 'Start';
       renderBoard();
       if (playing) {
         const red = result.issues.find(i => i.title === 'Keine Clock');

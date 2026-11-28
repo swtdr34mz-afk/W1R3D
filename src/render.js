@@ -38,6 +38,14 @@
       <linearGradient id="g-pad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#55575c"/><stop offset="1" stop-color="#3a3c40"/></linearGradient>
       <filter id="f-shadow" x="-8%" y="-8%" width="120%" height="125%"><feGaussianBlur in="SourceAlpha" stdDeviation="0.55"/><feOffset dx="0.25" dy="0.6"/><feComponentTransfer><feFuncA type="linear" slope="0.6"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
       <filter id="f-knob" x="-30%" y="-30%" width="170%" height="170%"><feGaussianBlur in="SourceAlpha" stdDeviation="0.14"/><feOffset dx="0.08" dy="0.18"/><feComponentTransfer><feFuncA type="linear" slope="0.7"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      <linearGradient id="g-plug" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2a2d31"/><stop offset="0.3" stop-color="#8b9196"/><stop offset="0.45" stop-color="#d7dcdf"/><stop offset="0.6" stop-color="#6c7278"/><stop offset="1" stop-color="#202326"/></linearGradient>
+      <linearGradient id="g-metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cfd5d8"/><stop offset="0.5" stop-color="#7d8589"/><stop offset="1" stop-color="#3b4145"/></linearGradient>
+      <radialGradient id="g-spot" cx="0.22" cy="0.12" r="1"><stop offset="0" stop-color="#9ff9ff" stop-opacity="0.10"/><stop offset="0.35" stop-color="#7ffbff" stop-opacity="0.035"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+      <radialGradient id="g-vignette" cx="0.5" cy="0.5" r="0.75"><stop offset="0.55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.65"/></radialGradient>
+      <linearGradient id="g-desk-edge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a3134"/><stop offset="1" stop-color="#050607"/></linearGradient>
+      <filter id="f-desk" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.9 0.06" numOctaves="3" seed="3"/><feColorMatrix values="0 0 0 0 0.55  0 0 0 0 0.6  0 0 0 0 0.62  0 0 0 0.07 0"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+      <filter id="f-devshadow" x="-15%" y="-15%" width="135%" height="140%"><feGaussianBlur in="SourceAlpha" stdDeviation="1.1"/><feOffset dx="0.7" dy="1.4"/><feComponentTransfer><feFuncA type="linear" slope="0.75"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      <filter id="f-glow" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="0.35" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
       <filter id="f-grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="2.2" numOctaves="2" seed="7"/><feColorMatrix values="0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0.09 0"/><feComposite in2="SourceGraphic" operator="in"/></filter>`);
   }
 
@@ -153,7 +161,7 @@
     const { w, d } = dev, R = rng(dev.id + '|' + w + 'x' + d);
     const t = lum(dev.color) > 0.55 ? TONES.light : TONES.dark;
     const fine = !opts || opts.fine !== false;
-    let s = `<g filter="url(#f-shadow)"><rect x="0" y="0" width="${w}" height="${d}" rx="0.8" fill="url(#${t.body})" stroke="${t.edge}" stroke-width="0.1"/></g>`;
+    let s = `<g filter="url(#${fine ? 'f-devshadow' : 'f-shadow'})"><rect x="0" y="0" width="${w}" height="${d}" rx="0.8" fill="url(#${t.body})" stroke="${t.edge}" stroke-width="0.1"/></g>`;
     if (fine) s += `<rect x="0" y="0" width="${w}" height="${d}" rx="0.8" fill="#888" filter="url(#f-grain)"/>`;
     // Kanten: oben Licht, unten Schatten (Gehäusehöhe)
     s += `<rect x="0.18" y="0.18" width="${f(w - 0.36)}" height="${f(d - 0.36)}" rx="0.65" fill="none" stroke="#fff" stroke-opacity="${t === TONES.light ? 0.55 : 0.09}" stroke-width="0.09"/>`;
