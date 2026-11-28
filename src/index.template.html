@@ -6,13 +6,16 @@
 <title>W1R3D – DAWless Setup Planner</title>
 <meta name="description" content="Plane dein DAWless-Setup: Synths auf den Tisch ziehen, verkabeln und prüfen lassen, ob Clock, Start/Stop und Noten ankommen.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2307090b'/%3E%3Cpath d='M6 22 C6 8, 26 8, 26 22' fill='none' stroke='%2322d3ee' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='6' cy='23' r='3' fill='%2322d3ee'/%3E%3Ccircle cx='26' cy='23' r='3' fill='%2322d3ee'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <!--STYLE-->
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
 <div class="app">
   <header class="top">
-    <div class="logo">W1R3D<small>DAWLESS SETUP PLANNER</small></div>
+    <div class="logo"><span class="word">W1R3D</span><small>DAWLESS SETUP PLANNER</small></div>
     <input class="setup-name" id="setupName" aria-label="Name des Setups">
     <label class="field">Master <select id="master"></select></label>
     <label class="field beginner-toggle"><input type="checkbox" id="beginner"> Einsteiger</label>
@@ -46,8 +49,8 @@
     </aside>
     <section class="stage" id="stage">
       <svg id="board" xmlns="http://www.w3.org/2000/svg"><g id="layer"></g></svg>
-      <div class="empty-hint" id="emptyHint"><div><b>Dein Tisch ist leer</b>Zieh links Geräte auf den Tisch oder tipp sie an. Dann eine Buchse antippen und zur nächsten ziehen – fertig ist das Kabel.<br><br>Neu dabei? Oben auf <b style="display:inline;font-size:inherit">✦ Assistent</b> – dann baue ich dir das Setup.</div></div>
-      <button class="btn play" id="play">▶ Start</button>
+      <div class="empty-hint" id="emptyHint"><div><b>Tisch leer</b><div class="ln">Geräte links antippen oder herziehen</div><div class="ln">Buchse → Buchse ziehen = Kabel</div><div class="ln">Neu dabei? Oben auf ✦ Assistent<span class="cur"></span></div></div></div>
+      <button class="btn play" id="play">Start</button>
       <div class="toast" id="toast"></div>
       <div class="stage-hint">Ziehen = verschieben · Buchse → Buchse = Kabel · Mausrad = Zoom · leere Fläche ziehen = Ansicht schieben</div>
       <div class="layer-tools"><button class="btn small on" data-layer="all">Alles</button><button class="btn small" data-layer="midi">MIDI</button><button class="btn small" data-layer="audio">Audio</button></div>
@@ -59,6 +62,7 @@
       <div class="pane" id="pane"></div>
     </aside>
   </main>
+  <div class="status" id="status"></div>
   <nav class="mobile-nav">
     <button data-m="lib">Geräte</button>
     <button data-m="board" class="on">Tisch</button>
