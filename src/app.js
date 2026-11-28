@@ -511,7 +511,7 @@
   function shareLink() {
     const code = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
     // Geteilte Links zeigen immer auf die GitHub-Pages-Version (läuft auch lokal aus der Datei)
-    const base = location.hostname.endsWith('github.io') ? location.href.split('#')[0] : 'https://swtdr34mz-afk.github.io/w1r3d/';
+    const base = location.hostname.endsWith('github.io') ? location.href.split('#')[0] : 'https://swtdr34mz-afk.github.io/W1R3D/';
     copy(base + '#s=' + code, 'Link zum Setup kopiert.');
   }
 
