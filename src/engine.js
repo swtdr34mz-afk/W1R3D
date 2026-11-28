@@ -307,6 +307,7 @@
       const F = items.get(c.from.uid), T = items.get(c.to.uid);
       if (!F || !T) continue;
       const pf = F.dev.ports.find(p => p.id === c.from.port), pt = T.dev.ports.find(p => p.id === c.to.port);
+      if (!pf || !pt) continue;
       const kind = cableKind(pf, pt, c.adapter);
       if (kind.adapter) adapters[kind.adapter]++;
       const a = portPos(F.it, F.dev, c.from.port), b = portPos(T.it, T.dev, c.to.port);

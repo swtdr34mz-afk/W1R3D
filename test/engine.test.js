@@ -46,8 +46,8 @@ assert(has(r, 'Zwei Taktgeber') || has(r, 'Clock von mehreren Seiten'));
 console.log(' 4:', r.issues.filter(i => i.level === 'red').map(i => i.title).join(', '));
 
 // 5) TRS-Adapter falsch + Fix
-st = mk([['ct', 'novation-circuit-tracks', 0, 0], ['vb', 'korg-volca-bass', 40, 0]]);
-cab(st, 'ct', 'aot', 'vb', 'i', 'B');
+st = mk([['ct', 'arturia-microfreak', 0, 0], ['vb', 'korg-volca-bass', 40, 0]]);
+cab(st, 'ct', 'ao', 'vb', 'i', 'B');
 r = E.analyze(st, db);
 assert(has(r, 'Falscher TRS-Adapter'));
 st.cables[0].adapter = 'A'; r = E.analyze(st, db);
@@ -71,7 +71,7 @@ r = E.analyze(st, db); assert(has(r, 'MIDI-Schleife')); console.log(' 8: Schleif
 
 // 9) Kanal: Synth-Modul auf Kanal 5, Sequencer sendet 1-4 -> falscher Kanal + Fix
 st = mk([['bsp', 'arturia-beatstep-pro', 0, 0], ['md', 'behringer-model-d', 50, 0, { rxCh: 5 }]]);
-cab(st, 'bsp', 'o', 'md', 'i');
+cab(st, 'bsp', 'ao', 'md', 'i', 'A');
 r = E.analyze(st, db); const f = r.issues.find(i => i.title === 'Falscher Kanal'); assert(f && f.fix.value === 1);
 console.log(' 9:', f.text);
 

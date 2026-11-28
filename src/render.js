@@ -1,7 +1,9 @@
 /* W1R3D – Geräte-Zeichnungen
- * Jedes Gerät wird selbst gezeichnet (keine Herstellerfotos, keine Logos):
- * Draufsicht mit Gehäuse, Potis, Tasten, Pads, Display – dazu Staub, leichte Fingerabdrücke
- * und Potis, die nie ganz gleich aussehen. Einheit: Zentimeter.
+ * Eigener, einheitlicher Look für alle Geräte – keine Nachbildung echter Produkte.
+ * Was stimmt: echte Maße (cm), Gerätetyp (Keyboard mit echter Tastenzahl, Pads, Step-Reihe,
+ * flaches Expander-Gehäuse), grober Grundton (hell/dunkel) und ein großes Namensschild.
+ * Optik: matte Oberfläche, eine Lichtquelle oben links mit Spiegelung nur stellenweise,
+ * Potis mit Rändelung und minimalen Unterschieden, Staub nur an Kanten und in Fugen.
  */
 (function (root) {
   function rng(seedStr) {
@@ -9,190 +11,226 @@
     for (let i = 0; i < seedStr.length; i++) { h ^= seedStr.charCodeAt(i); h = Math.imul(h, 16777619); }
     return () => { h += 0x6D2B79F5; let t = h; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   }
-  function hex2rgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
-  function rgb2hex(r, g, b) { return '#' + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join(''); }
-  function shade(h, f) { const [r, g, b] = hex2rgb(h); return f >= 0 ? rgb2hex(r + (255 - r) * f, g + (255 - g) * f, b + (255 - b) * f) : rgb2hex(r * (1 + f), g * (1 + f), b * (1 + f)); }
-  function lum(h) { const [r, g, b] = hex2rgb(h); return (0.299 * r + 0.587 * g + 0.114 * b) / 255; }
+  function lum(h) { const n = parseInt(h.slice(1), 16); return (0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255; }
   const f = n => +n.toFixed(2);
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-  const ACCENTS = ['#f97316', '#22d3ee', '#ef4444', '#facc15', '#a3e635', '#e879f9', '#f4f4f5'];
-  const defsDone = new Set();
+  // Zwei neutrale Grundtöne + Akzent nur für LEDs/Displays
+  const TONES = {
+    dark: { body: 'g-body-dark', edge: '#0c0c0e', panelLine: 'rgba(255,255,255,0.07)', ink: '#e4e6e8', inkSoft: 'rgba(228,230,232,0.55)', knob: 'g-knob-dark', step: '#3b3d42', stepEdge: '#121316', dust: '#ffffff', plate: 'rgba(0,0,0,0.35)' },
+    light: { body: 'g-body-light', edge: '#8d8d88', panelLine: 'rgba(0,0,0,0.12)', ink: '#1d1e20', inkSoft: 'rgba(29,30,32,0.55)', knob: 'g-knob-light', step: '#c3c4c0', stepEdge: '#8a8b87', dust: '#55544f', plate: 'rgba(255,255,255,0.45)' }
+  };
+
   let defsHost = null;
-
-  function ensureDefs(dev) {
-    const id = dev.id;
-    if (defsDone.has(id) || !defsHost) return;
-    defsDone.add(id);
-    const c = dev.color;
-    defsHost.insertAdjacentHTML('beforeend',
-      `<linearGradient id="bd-${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(c, 0.16)}"/><stop offset="0.55" stop-color="${c}"/><stop offset="1" stop-color="${shade(c, -0.28)}"/></linearGradient>`);
-  }
-
   function setDefsHost(el) {
     defsHost = el;
     defsHost.insertAdjacentHTML('beforeend', `
-      <radialGradient id="knob-cap" cx="0.38" cy="0.32" r="0.75"><stop offset="0" stop-color="#5a5a5f"/><stop offset="0.6" stop-color="#26262a"/><stop offset="1" stop-color="#0e0e10"/></radialGradient>
-      <radialGradient id="knob-cap-light" cx="0.38" cy="0.32" r="0.75"><stop offset="0" stop-color="#ffffff"/><stop offset="0.6" stop-color="#d6d6d2"/><stop offset="1" stop-color="#9c9c98"/></radialGradient>
-      <radialGradient id="smudge" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fff" stop-opacity="0.09"/><stop offset="0.7" stop-color="#fff" stop-opacity="0.03"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-      <linearGradient id="wkey" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dedcd6"/><stop offset="0.12" stop-color="#f7f6f2"/><stop offset="1" stop-color="#ebe9e3"/></linearGradient>
-      <linearGradient id="bkey" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3a3c"/><stop offset="0.85" stop-color="#121213"/><stop offset="1" stop-color="#2a2a2c"/></linearGradient>
-      <linearGradient id="lcd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05161a"/><stop offset="1" stop-color="#0b2a30"/></linearGradient>
-      <filter id="soft-shadow" x="-10%" y="-10%" width="130%" height="140%"><feGaussianBlur in="SourceAlpha" stdDeviation="0.5"/><feOffset dy="0.45"/><feComponentTransfer><feFuncA type="linear" slope="0.55"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>`);
+      <linearGradient id="g-body-dark" x1="0" y1="0" x2="0.25" y2="1"><stop offset="0" stop-color="#3a3c41"/><stop offset="0.5" stop-color="#2a2b2f"/><stop offset="1" stop-color="#1e1f22"/></linearGradient>
+      <linearGradient id="g-body-light" x1="0" y1="0" x2="0.25" y2="1"><stop offset="0" stop-color="#ecece8"/><stop offset="0.5" stop-color="#d8d8d3"/><stop offset="1" stop-color="#c2c2bd"/></linearGradient>
+      <radialGradient id="g-light" cx="0.12" cy="0.05" r="0.9"><stop offset="0" stop-color="#fff" stop-opacity="0.16"/><stop offset="0.35" stop-color="#fff" stop-opacity="0.05"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+      <linearGradient id="g-front" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.35"/></linearGradient>
+      <radialGradient id="g-knob-dark" cx="0.36" cy="0.3" r="0.8"><stop offset="0" stop-color="#5d5f64"/><stop offset="0.45" stop-color="#2c2d31"/><stop offset="1" stop-color="#101113"/></radialGradient>
+      <radialGradient id="g-knob-light" cx="0.36" cy="0.3" r="0.8"><stop offset="0" stop-color="#ffffff"/><stop offset="0.5" stop-color="#dadad6"/><stop offset="1" stop-color="#9d9d99"/></radialGradient>
+      <radialGradient id="g-spec" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fff" stop-opacity="0.85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+      <linearGradient id="g-wkey" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfcdc7"/><stop offset="0.08" stop-color="#f6f5f1"/><stop offset="0.92" stop-color="#ecebe6"/><stop offset="1" stop-color="#d9d8d2"/></linearGradient>
+      <linearGradient id="g-bkey" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c2c2e"/><stop offset="0.8" stop-color="#121213"/><stop offset="1" stop-color="#3a3a3d"/></linearGradient>
+      <linearGradient id="g-lcd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#030b0d"/><stop offset="1" stop-color="#0a1e22"/></linearGradient>
+      <linearGradient id="g-pad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#55575c"/><stop offset="1" stop-color="#3a3c40"/></linearGradient>
+      <filter id="f-shadow" x="-8%" y="-8%" width="120%" height="125%"><feGaussianBlur in="SourceAlpha" stdDeviation="0.55"/><feOffset dx="0.25" dy="0.6"/><feComponentTransfer><feFuncA type="linear" slope="0.6"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      <filter id="f-knob" x="-30%" y="-30%" width="170%" height="170%"><feGaussianBlur in="SourceAlpha" stdDeviation="0.14"/><feOffset dx="0.08" dy="0.18"/><feComponentTransfer><feFuncA type="linear" slope="0.7"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      <filter id="f-grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="2.2" numOctaves="2" seed="7"/><feColorMatrix values="0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0.09 0"/><feComposite in2="SourceGraphic" operator="in"/></filter>`);
   }
 
-  function knob(x, y, r, R, light, accent) {
-    const a = (-135 + R() * 270) * Math.PI / 180;
-    const px = x + Math.sin(a) * r * 0.78, py = y - Math.cos(a) * r * 0.78;
-    const ring = `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r * 1.18)}" fill="#000" opacity="0.28"/>`;
-    const cap = accent
-      ? `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="${accent}"/><circle cx="${f(x - r * 0.25)}" cy="${f(y - r * 0.3)}" r="${f(r * 0.55)}" fill="#fff" opacity="0.22"/>`
-      : `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="url(#${light ? 'knob-cap-light' : 'knob-cap'})"/>`;
-    const ptr = `<line x1="${f(x)}" y1="${f(y)}" x2="${f(px)}" y2="${f(py)}" stroke="${accent || light ? '#111' : '#f1f1ef'}" stroke-width="${f(r * 0.16)}" stroke-linecap="round"/>`;
-    return ring + cap + ptr;
+  // Lichtquelle oben links: je näher ein Teil dran ist, desto stärker die Spiegelung
+  const lightAt = (x, y, w, d) => Math.max(0, 1 - Math.hypot(x / (w * 1.1), y / (d * 1.6)));
+
+  function knob(x, y, r, R, t, w, d) {
+    const a = (-140 + R() * 280) * Math.PI / 180;
+    const px = x + Math.sin(a) * r * 0.72, py = y - Math.cos(a) * r * 0.72;
+    const L = lightAt(x, y, w, d);
+    let s = `<g filter="url(#f-knob)"><circle cx="${f(x)}" cy="${f(y)}" r="${f(r * 1.12)}" fill="${t === TONES.dark ? '#08090a' : '#8f8f8b'}"/>`;
+    s += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r * 1.06)}" fill="none" stroke="${t === TONES.dark ? '#3a3b40' : '#b9b9b5'}" stroke-width="${f(r * 0.16)}" stroke-dasharray="${f(r * 0.09)} ${f(r * 0.09)}"/>`;
+    s += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r * 0.9)}" fill="url(#${t.knob})"/></g>`;
+    s += `<line x1="${f(x + (px - x) * 0.25)}" y1="${f(y + (py - y) * 0.25)}" x2="${f(px)}" y2="${f(py)}" stroke="${t === TONES.dark ? '#eceeee' : '#1a1a1a'}" stroke-width="${f(r * 0.13)}" stroke-linecap="round"/>`;
+    if (L > 0.15 && R() > 0.25) s += `<ellipse cx="${f(x - r * 0.32)}" cy="${f(y - r * 0.36)}" rx="${f(r * 0.32)}" ry="${f(r * 0.18)}" transform="rotate(-35 ${f(x - r * 0.32)} ${f(y - r * 0.36)})" fill="url(#g-spec)" opacity="${f(Math.min(0.9, L * 1.1))}"/>`;
+    return s;
+  }
+
+  function knobSection(x, y, w, h, R, t, W, D, rows, cols) {
+    const r = Math.min(w / cols, h / rows) * 0.3 * (0.98 + R() * 0.04);
+    let s = '';
+    for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) {
+      const cx = x + (j + 0.5) * w / cols + (R() - 0.5) * 0.04, cy = y + (i + 0.5) * h / rows + (R() - 0.5) * 0.04;
+      s += knob(cx, cy, r * (0.97 + R() * 0.06), R, t, W, D);
+    }
+    return s;
+  }
+
+  // Panel in Sektionen teilen – wirkt aufgeräumt statt zufällig verteilt
+  function knobPanel(x, y, w, h, R, t, W, D) {
+    if (w < 3 || h < 2.4) return '';
+    const pitch = Math.max(2.3, Math.min(3.6, h / Math.max(1, Math.round(h / 3.2))));
+    const rows = Math.max(1, Math.round(h / pitch));
+    const sections = Math.max(1, Math.min(6, Math.round(w / 9)));
+    const gap = 0.6, sw = (w - gap * (sections - 1)) / sections;
+    let s = '';
+    for (let k = 0; k < sections; k++) {
+      const sx = x + k * (sw + gap);
+      const cols = Math.max(1, Math.round(sw / pitch));
+      s += knobSection(sx, y, sw, h, R, t, W, D, rows, cols);
+      if (k < sections - 1) s += `<line x1="${f(sx + sw + gap / 2)}" y1="${f(y + 0.3)}" x2="${f(sx + sw + gap / 2)}" y2="${f(y + h - 0.3)}" stroke="${t.panelLine}" stroke-width="0.06"/>`;
+    }
+    return s;
   }
 
   function keybed(x, y, w, h, keys) {
     const whites = Math.round(keys * 7 / 12) + (keys % 12 === 1 ? 0 : 1);
     const kw = w / whites;
-    let s = `<rect x="${f(x - 0.15)}" y="${f(y - 0.15)}" width="${f(w + 0.3)}" height="${f(h + 0.3)}" fill="#08080a"/>`;
-    for (let i = 0; i < whites; i++) s += `<rect x="${f(x + i * kw + 0.04)}" y="${f(y)}" width="${f(kw - 0.08)}" height="${f(h)}" rx="0.12" fill="url(#wkey)"/>`;
-    const pattern = [1, 1, 0, 1, 1, 1, 0]; // schwarze Taste nach C D (nicht E) F G A (nicht H)
+    let s = `<rect x="${f(x - 0.25)}" y="${f(y - 0.35)}" width="${f(w + 0.5)}" height="${f(h + 0.45)}" rx="0.2" fill="#060607"/>`;
+    for (let i = 0; i < whites; i++) s += `<rect x="${f(x + i * kw + 0.035)}" y="${f(y)}" width="${f(kw - 0.07)}" height="${f(h)}" rx="0.14" fill="url(#g-wkey)"/>`;
+    // Spiegelung der Lampe nur auf ein paar Tasten links
+    s += `<rect x="${f(x)}" y="${f(y + h * 0.08)}" width="${f(Math.min(w, kw * 6))}" height="${f(h * 0.18)}" fill="#fff" opacity="0.18"/>`;
+    const pattern = [1, 1, 0, 1, 1, 1, 0];
     for (let i = 0; i < whites - 1; i++) {
       if (!pattern[i % 7]) continue;
-      s += `<rect x="${f(x + (i + 1) * kw - kw * 0.3)}" y="${f(y)}" width="${f(kw * 0.6)}" height="${f(h * 0.62)}" rx="0.1" fill="url(#bkey)"/>`;
+      const bx = x + (i + 1) * kw - kw * 0.29;
+      s += `<rect x="${f(bx)}" y="${f(y)}" width="${f(kw * 0.58)}" height="${f(h * 0.62)}" rx="0.1" fill="url(#g-bkey)"/>`;
+      s += `<rect x="${f(bx + kw * 0.08)}" y="${f(y + h * 0.04)}" width="${f(kw * 0.12)}" height="${f(h * 0.5)}" fill="#fff" opacity="0.1"/>`;
     }
     return s;
   }
 
   function display(x, y, w, h, R) {
-    let s = `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" rx="0.3" fill="url(#lcd)" stroke="#000" stroke-width="0.15"/>`;
-    const lines = Math.max(1, Math.floor(h / 0.9));
-    for (let i = 0; i < lines; i++) {
-      const lw = w * (0.35 + R() * 0.5);
-      s += `<rect x="${f(x + w * 0.08)}" y="${f(y + h * 0.22 + i * (h * 0.6 / lines))}" width="${f(lw)}" height="${f(Math.min(0.28, h * 0.12))}" fill="#5eead4" opacity="${f(0.45 + R() * 0.4)}"/>`;
-    }
+    let s = `<rect x="${f(x - 0.15)}" y="${f(y - 0.15)}" width="${f(w + 0.3)}" height="${f(h + 0.3)}" rx="0.35" fill="#000" opacity="0.55"/><rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" rx="0.25" fill="url(#g-lcd)"/>`;
+    const lines = Math.max(1, Math.min(4, Math.floor(h / 0.75)));
+    for (let i = 0; i < lines; i++) s += `<rect x="${f(x + w * 0.08)}" y="${f(y + h * 0.2 + i * (h * 0.62 / lines))}" width="${f(w * (0.3 + R() * 0.45))}" height="${f(Math.min(0.22, h * 0.1))}" rx="0.05" fill="#7dd3fc" opacity="${f(0.45 + R() * 0.3)}"/>`;
+    s += `<rect x="${f(x + w * 0.55)}" y="${f(y + h * 0.05)}" width="${f(w * 0.4)}" height="${f(h * 0.25)}" fill="#fff" opacity="0.05"/>`;
     return s;
   }
 
-  function dust(w, d, R, light) {
-    let s = '';
-    const n = Math.round(w * d / 9);
-    for (let i = 0; i < n; i++) {
-      s += `<circle cx="${f(R() * w)}" cy="${f(R() * d)}" r="${f(0.03 + R() * 0.07)}" fill="${light ? '#6b6b66' : '#fff'}" opacity="${f(0.07 + R() * 0.16)}"/>`;
-    }
-    for (let i = 0; i < 2 + Math.floor(R() * 3); i++) {
-      const cx = R() * w, cy = R() * d, rx = 0.8 + R() * 1.8;
-      s += `<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(rx)}" ry="${f(rx * (0.6 + R() * 0.3))}" transform="rotate(${f(R() * 180)} ${f(cx)} ${f(cy)})" fill="url(#smudge)" opacity="${light ? 0.5 : 1}"/>`;
-    }
-    for (let i = 0; i < 1 + Math.floor(R() * 2); i++) {
-      const x1 = R() * w, y1 = R() * d, l = 1 + R() * 3, a = R() * Math.PI;
-      s += `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x1 + Math.cos(a) * l)}" y2="${f(y1 + Math.sin(a) * l)}" stroke="${light ? '#000' : '#fff'}" stroke-width="0.04" opacity="0.12"/>`;
-    }
-    return s;
-  }
-
-  function knobGrid(x, y, w, h, R, light, maxCols) {
-    if (w < 3 || h < 2.6) return '';
-    const pitch = Math.max(2.6, Math.min(4.2, Math.sqrt(w * h / 24)));
-    const cols = Math.min(maxCols || 99, Math.max(1, Math.floor(w / pitch)));
-    const rows = Math.max(1, Math.floor(h / pitch));
-    const accent = ACCENTS[Math.floor(R() * ACCENTS.length)];
-    let s = '';
-    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-      const big = r === 0 && c === cols - 1 && R() > 0.4;
-      const rad = pitch * (big ? 0.36 : 0.26 + R() * 0.07);
-      const cx = x + (c + 0.5) * w / cols + (R() - 0.5) * 0.12;
-      const cy = y + (r + 0.5) * h / rows + (R() - 0.5) * 0.12;
-      s += knob(cx, cy, rad, R, light, R() > 0.86 ? accent : null);
-    }
-    return s;
-  }
-
-  function steps(x, y, w, n, R, light) {
-    const bw = w / n;
+  function stepRow(x, y, w, n, R, t) {
+    const bw = w / n, bh = Math.min(1.5, bw * 0.85);
     let s = '';
     for (let i = 0; i < n; i++) {
-      const lit = R() > 0.72;
-      s += `<rect x="${f(x + i * bw + bw * 0.12)}" y="${f(y)}" width="${f(bw * 0.76)}" height="${f(Math.min(1.4, bw * 0.9))}" rx="0.18" fill="${light ? '#cfcfca' : '#3a3a3e'}" stroke="#000" stroke-opacity="0.35" stroke-width="0.06"/>`;
-      if (lit) s += `<circle cx="${f(x + i * bw + bw / 2)}" cy="${f(y - 0.35)}" r="0.14" fill="#f97316"/>`;
-      else s += `<circle cx="${f(x + i * bw + bw / 2)}" cy="${f(y - 0.35)}" r="0.12" fill="#000" opacity="0.4"/>`;
+      const bx = x + i * bw + bw * 0.12, lit = R() > 0.7;
+      s += `<rect x="${f(bx)}" y="${f(y)}" width="${f(bw * 0.76)}" height="${f(bh)}" rx="0.2" fill="${t.step}" stroke="${t.stepEdge}" stroke-width="0.06"/>`;
+      s += `<rect x="${f(bx + bw * 0.06)}" y="${f(y + 0.08)}" width="${f(bw * 0.64)}" height="${f(bh * 0.25)}" rx="0.1" fill="#fff" opacity="0.08"/>`;
+      s += `<circle cx="${f(x + i * bw + bw / 2)}" cy="${f(y - 0.38)}" r="0.13" fill="${lit ? '#fb923c' : '#000'}" opacity="${lit ? 0.95 : 0.35}"/>`;
     }
     return s;
   }
 
-  function pads(x, y, w, h, R) {
-    const n = 4, pw = Math.min(w, h) / n;
-    let s = '';
+  function padGrid(x, y, size, n) {
+    const p = size / n;
+    let s = `<rect x="${f(x - 0.2)}" y="${f(y - 0.2)}" width="${f(size + 0.4)}" height="${f(size + 0.4)}" rx="0.4" fill="#000" opacity="0.35"/>`;
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
-      const hot = R() > 0.85;
-      s += `<rect x="${f(x + c * pw + 0.12)}" y="${f(y + r * pw + 0.12)}" width="${f(pw - 0.24)}" height="${f(pw - 0.24)}" rx="0.35" fill="${hot ? '#22d3ee' : '#4a4a50'}" opacity="${hot ? 0.85 : 1}" stroke="#000" stroke-opacity="0.4" stroke-width="0.08"/>`;
+      s += `<rect x="${f(x + c * p + 0.1)}" y="${f(y + r * p + 0.1)}" width="${f(p - 0.2)}" height="${f(p - 0.2)}" rx="${f(p * 0.12)}" fill="url(#g-pad)"/>`;
     }
     return s;
   }
 
-  function art(dev) {
-    ensureDefs(dev);
-    const { w, d } = dev, R = rng(dev.id);
-    const light = lum(dev.color) > 0.55;
-    const ink = light ? '#1c1c1e' : '#d9d9d6';
-    let s = `<g filter="url(#soft-shadow)"><rect x="0" y="0" width="${w}" height="${d}" rx="0.9" fill="url(#bd-${dev.id})" stroke="${shade(dev.color, -0.5)}" stroke-width="0.12"/></g>`;
-    s += `<rect x="0.35" y="0.35" width="${f(w - 0.7)}" height="${f(d - 0.7)}" rx="0.6" fill="none" stroke="#fff" stroke-opacity="${light ? 0.5 : 0.07}" stroke-width="0.1"/>`;
-    // Rückseiten-Leiste (dort sitzen die Buchsen)
-    s += `<rect x="0.5" y="0.45" width="${f(w - 1)}" height="1.6" rx="0.3" fill="#000" opacity="0.18"/>`;
-    const pad = 1, top = 2.6;
-    let areaY = top, areaH = d - top - pad, areaX = pad, areaW = w - 2 * pad;
+  function edgeDust(w, d, R, t) {
+    // Staub nur an den Gehäusekanten und in der Fuge zum Keybed – nie über Knöpfen oder Panel
+    let s = '';
+    const n = Math.round((w + d) * 1.4);
+    for (let i = 0; i < n; i++) {
+      const side = Math.floor(R() * 4), u = R(), m = 0.15 + R() * 0.5;
+      const x = side === 0 ? u * w : side === 1 ? w - m : side === 2 ? u * w : m;
+      const y = side === 0 ? m : side === 1 ? u * d : side === 2 ? d - m : u * d;
+      s += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(0.025 + R() * 0.05)}" fill="${t.dust}" opacity="${f(0.12 + R() * 0.2)}"/>`;
+    }
+    return s;
+  }
+
+  function namePlate(dev, x, y, maxW, t) {
+    const name = dev.name.toUpperCase();
+    const fs = Math.max(0.75, Math.min(2.0, maxW / Math.max(4, name.length * 0.68)));
+    const mk = Math.max(0.5, fs * 0.42);
+    return `<g font-family="'Space Grotesk','Segoe UI',sans-serif"><text x="${f(x)}" y="${f(y - fs - 0.1)}" font-size="${f(mk)}" fill="${t.inkSoft}" letter-spacing="0.12">${esc(dev.maker.toUpperCase())}</text><text x="${f(x)}" y="${f(y)}" font-size="${f(fs)}" font-weight="700" fill="${t.ink}" letter-spacing="0.04">${esc(name)}</text></g>`;
+  }
+
+  function art(dev, opts) {
+    const { w, d } = dev, R = rng(dev.id + '|' + w + 'x' + d);
+    const t = lum(dev.color) > 0.55 ? TONES.light : TONES.dark;
+    const fine = !opts || opts.fine !== false;
+    let s = `<g filter="url(#f-shadow)"><rect x="0" y="0" width="${w}" height="${d}" rx="0.8" fill="url(#${t.body})" stroke="${t.edge}" stroke-width="0.1"/></g>`;
+    if (fine) s += `<rect x="0" y="0" width="${w}" height="${d}" rx="0.8" fill="#888" filter="url(#f-grain)"/>`;
+    // Kanten: oben Licht, unten Schatten (Gehäusehöhe)
+    s += `<rect x="0.18" y="0.18" width="${f(w - 0.36)}" height="${f(d - 0.36)}" rx="0.65" fill="none" stroke="#fff" stroke-opacity="${t === TONES.light ? 0.55 : 0.09}" stroke-width="0.09"/>`;
+    s += `<rect x="0" y="${f(d - Math.min(1.2, d * 0.08))}" width="${w}" height="${f(Math.min(1.2, d * 0.08))}" rx="0.6" fill="url(#g-front)"/>`;
+    // Rückseiten-Leiste mit den Buchsen
+    s += `<rect x="0.6" y="0.5" width="${f(w - 1.2)}" height="1.5" rx="0.35" fill="#000" opacity="${t === TONES.light ? 0.12 : 0.28}"/>`;
+
+    const pad = Math.max(0.8, Math.min(1.4, w * 0.03));
+    const top = 2.5;
+    const plateH = Math.max(1.8, Math.min(3.4, d * 0.16));
+    let ax = pad, ay = top, aw = w - 2 * pad, ah = d - top - pad;
 
     if (dev.router) {
-      // Kleine Box: LED-Reihe + Statusdisplay
       const n = dev.ports.length;
       for (let i = 0; i < n; i++) {
-        s += `<circle cx="${f(pad + 0.6 + i * (areaW - 1.2) / Math.max(1, n - 1))}" cy="${f(d * 0.58)}" r="0.22" fill="${R() > 0.5 ? '#22d3ee' : '#0f3a40'}"/>`;
+        const lx = pad + 0.8 + i * (aw - 1.6) / Math.max(1, n - 1);
+        s += `<circle cx="${f(lx)}" cy="${f(d * 0.42)}" r="0.2" fill="${R() > 0.4 ? '#22d3ee' : '#0b2a30'}"/>`;
       }
-      if (w > 14) s += display(w - 7, d * 0.25 + 0.6, 5.5, 1.8, R);
+      s += namePlate(dev, pad + 0.2, d - pad - 0.2, aw * 0.9, t);
     } else {
+      // Namensschild vorne links (eigene Beschriftung, kein Logo)
+      let plateW = Math.min(aw * 0.45, 26);
       if (dev.keys) {
-        const kh = Math.min(d * 0.5, 13.5);
-        const kbW = Math.min(areaW, (Math.round(dev.keys * 7 / 12) + 1) * 2.25);
-        s += keybed(w - pad - kbW, d - pad - kh, kbW, kh, dev.keys);
-        if (w - kbW > 9) s += `<rect x="${pad + 0.6}" y="${f(d - pad - kh + 1)}" width="1.6" height="${f(kh - 2)}" rx="0.7" fill="#111"/><rect x="${pad + 3}" y="${f(d - pad - kh + 1)}" width="1.6" height="${f(kh - 2)}" rx="0.7" fill="#111"/>`;
-        areaH = d - kh - top - pad - 0.6;
-      }
-      const isStepper = ['groove', 'drum', 'seq'].includes(dev.type) || (dev.seq && !dev.keys && dev.type === 'synth' && w > 25);
-      const padsLayout = dev.type === 'groove' && d >= 24 && w <= 45;
-      if (padsLayout) {
-        const ps = Math.min(areaH - 1, w * 0.55);
-        s += pads(w - pad - ps, d - pad - ps, ps, ps, R);
-        s += display(pad + 0.5, areaY + 0.4, Math.min(areaW - ps - 1.5, 12), Math.min(5, areaH * 0.3), R);
-        s += knobGrid(pad, areaY + areaH * 0.42, areaW - ps - 1, areaH * 0.55, R, light, 4);
-      } else {
-        if (isStepper && areaH > 5) {
-          const n = w > 30 ? 16 : 16;
-          s += steps(pad + 0.4, d - pad - 1.7, areaW - 0.8, n, R, light);
-          areaH -= 2.6;
+        const kh = Math.min(d * 0.48, 14.5);
+        const kbW = Math.min(aw, (Math.round(dev.keys * 7 / 12) + 1) * 2.3);
+        const kx = w - pad - kbW, ky = d - pad - kh;
+        s += keybed(kx, ky, kbW, kh, dev.keys);
+        const free = kx - pad;
+        if (free > 7) {
+          s += `<rect x="${f(pad + 0.6)}" y="${f(ky + 1)}" width="1.7" height="${f(kh - 2.2)}" rx="0.8" fill="#0d0d0f"/><rect x="${f(pad + 3.1)}" y="${f(ky + 1)}" width="1.7" height="${f(kh - 2.2)}" rx="0.8" fill="#0d0d0f"/>`;
+          s += `<rect x="${f(pad + 0.75)}" y="${f(ky + 1.4)}" width="0.35" height="${f(kh - 3)}" rx="0.15" fill="#fff" opacity="0.12"/>`;
         }
-        const dispW = Math.min(areaW * 0.3, 9);
-        if (areaW > 12 && areaH > 3 && (dev.type !== 'synth' || R() > 0.4)) {
-          s += display(pad + 0.4, areaY + 0.3, dispW, Math.min(3.4, areaH * 0.45), R);
-          s += knobGrid(pad + dispW + 1, areaY, areaW - dispW - 1, areaH, R, light);
+        ah = ky - top - 0.8;
+        // Name auf der Leiste über dem Keybed
+        s += namePlate(dev, pad + 0.2, ky - 0.45, Math.min(aw * 0.5, 30), t);
+        ah -= plateH * 0.75;
+        const dispW = aw > 40 && ah > 4 ? Math.min(10, aw * 0.16) : 0;
+        if (dispW) s += display(ax + 0.3, ay + 0.4, dispW, Math.min(3.6, ah * 0.55), R);
+        s += knobPanel(ax + (dispW ? dispW + 1.2 : 0), ay, aw - (dispW ? dispW + 1.2 : 0), ah, R, t, w, d);
+      } else {
+        // Vorne: Namensschild + je nach Gerätetyp Steps oder Pads
+        s += namePlate(dev, pad + 0.2, d - pad - 0.2, plateW, t);
+        const lay = dev.type === 'groove' && d >= 20 ? 'pads' : (['drum', 'seq', 'groove'].includes(dev.type) || (dev.type === 'ctrl' && !dev.keys)) ? 'steps' : 'panel';
+        if (lay === 'pads') {
+          const size = Math.min(ah - plateH - 0.6, aw * 0.5);
+          s += padGrid(w - pad - size, d - pad - size, size, 4);
+          const lw = aw - size - 1.2;
+          const dh = Math.min(5, ah * 0.32);
+          s += display(ax + 0.2, ay + 0.3, Math.min(lw - 0.4, 13), dh, R);
+          s += knobPanel(ax, ay + dh + 1, lw, ah - dh - plateH - 1.6, R, t, w, d);
+        } else if (lay === 'steps') {
+          const stepY = d - pad - plateH - 2.1;
+          s += stepRow(ax + 0.2, stepY, aw - 0.4, 16, R, t);
+          const upper = stepY - 1 - ay;
+          const dispW = aw > 18 ? Math.min(9, aw * 0.26) : 0;
+          if (dispW) s += display(ax + 0.2, ay + 0.3, dispW, Math.min(3.4, upper * 0.6), R);
+          s += knobPanel(ax + (dispW ? dispW + 1 : 0), ay, aw - (dispW ? dispW + 1 : 0), upper, R, t, w, d);
         } else {
-          s += knobGrid(areaX, areaY, areaW, areaH, R, light);
+          const upper = ah - plateH - 0.4;
+          const dispW = aw > 26 ? Math.min(8, aw * 0.18) : 0;
+          if (dispW) s += display(ax + 0.2, ay + 0.3, dispW, Math.min(3.2, upper * 0.55), R);
+          s += knobPanel(ax + (dispW ? dispW + 1 : 0), ay, aw - (dispW ? dispW + 1 : 0), upper, R, t, w, d);
         }
       }
     }
-    s += dust(w, d, R, light);
-    // Eigenes Namensschild (kein Hersteller-Logo)
-    const fs = Math.max(0.7, Math.min(1.15, w / 22));
-    s += `<text x="${f(w - 0.9)}" y="${f(top + 0.1)}" font-size="${f(fs)}" text-anchor="end" fill="${ink}" opacity="0.72" font-family="'Space Grotesk','Segoe UI',sans-serif" letter-spacing="0.08">${esc(dev.name.toUpperCase())}</text>`;
+    // Lichtquelle oben links – Schimmer nur in dieser Ecke
+    s += `<rect x="0" y="0" width="${w}" height="${d}" rx="0.8" fill="url(#g-light)" pointer-events="none"/>`;
+    if (fine) s += edgeDust(w, d, R, t);
     return s;
   }
 
   const cache = new Map();
-  function deviceArt(dev) {
-    if (!cache.has(dev.id)) cache.set(dev.id, art(dev));
-    else ensureDefs(dev);
-    return cache.get(dev.id);
+  function deviceArt(dev, opts) {
+    const key = dev.id + '|' + dev.w + 'x' + dev.d + '|' + (opts && opts.fine === false ? 'c' : 'f');
+    if (!cache.has(key)) cache.set(key, art(dev, opts));
+    return cache.get(key);
   }
 
-  root.W1R3D_RENDER = { deviceArt, setDefsHost, shade };
+  root.W1R3D_RENDER = { deviceArt, setDefsHost };
 })(typeof window !== 'undefined' ? window : globalThis);
