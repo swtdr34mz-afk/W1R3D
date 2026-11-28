@@ -11,6 +11,11 @@ Teil von **SWTD AUDIO** · Partner-Tool zu BR41NROD.
 - **Tisch** in echter Größe (cm) – Geräte frei verschieben, Tischgröße einstellbar
 - **Verkabelung** per Ziehen von Buchse zu Buchse (DIN, TRS Typ A/B, USB, USB-Host)
 - **Prüfung mit Ampel**: fehlende Clock, zwei Taktgeber, MIDI-Schleifen, falsche Kanäle, falscher TRS-Adapter, USB ohne Host, zu lange Thru-Ketten – jeweils mit Erklärung und oft mit Ein-Klick-Lösung
+- **Master / Slave / Frei** pro Gerät – und „Master testen“: welches Gerät gibt den Takt am besten vor?
+- **MIDI-Kabeltypen**: TRS Typ A/B, A↔B-Konverter, TS vs. TRS
+- **Audio**: Ausgänge aller Geräte, Mixer, Audio-Interfaces, Studiomonitore; TS/TRS, symmetrisch/unsymmetrisch, Y-Kabel, Stereo-Paare
+- **Tipps** für effizientere Verkabelung
+- **Einsteiger-Modus mit Assistent**: Geräte wählen, Start-Gerät, wer spielt Bass/Drums …, vorhandene Kabel → fertiges Setup samt Einkaufsliste
 - **▶ Start**: zeigt animiert, wohin Takt und Start/Stop fließen
 - **Kabelliste** als Einkaufsliste mit geschätzten Längen
 - **Einstellzettel** pro Gerät (Kanal, Clock, Thru, Local Control, Menüpfad)
@@ -25,6 +30,7 @@ Einfach `index.html` öffnen – fertig. Kein Server, keine Installation.
 ```
 src/devices.js   Geräte-Datenbank (eine Zeile pro Gerät, Kürzel-Erklärung oben in der Datei)
 src/engine.js    Prüf-Engine (reine Logik, läuft auch in Node)
+src/wizard.js    Einsteiger-Assistent (baut aus Antworten ein Setup)
 src/render.js    Geräte-Zeichnungen
 src/app.js       Oberfläche
 src/style.css    Look (Schwarz/Cyan)

@@ -21,7 +21,7 @@ assert.strictEqual(new Set(db.DEVICES.map(d => d.id)).size, db.DEVICES.length, '
 let st = mk([['dt', 'elektron-digitakt-ii', 0, 0], ['ml', 'korg-minilogue-xd', 30, 0], ['vb', 'korg-volca-bass', 90, 0]]);
 cab(st, 'dt', 'o', 'ml', 'i'); cab(st, 'ml', 'o', 'vb', 'i');
 let r = E.analyze(st, db);
-assert(st.items[0].s.clockSend, 'Digitakt sollte Master sein');
+assert.strictEqual(st.items[0].s.clock, 'master', 'Digitakt sollte Master sein');
 assert(has(r, 'Keine Clock'), 'Volca ohne Clock erwartet');
 console.log(' 1:', r.issues.filter(i => i.level === 'red').map(i => i.text)[0]);
 
@@ -40,9 +40,9 @@ assert(has(r, 'Clock kommt an'));
 console.log(' 3:', r.issues.find(i => i.title === 'Clock kommt an').text);
 
 // 4) Zwei Taktgeber
-st.items.find(i => i.uid === 'tr').s.clockSend = true; cab(st, 'tr', 'o', 'hub', 'i2');
+st.items.find(i => i.uid === 'tr').s.clock = 'master'; cab(st, 'tr', 'o', 'hub', 'i2');
 r = E.analyze(st, db);
-assert(has(r, 'Zwei Taktgeber') || has(r, 'Clock von mehreren Seiten'));
+assert(has(r, 'Mehrere Master'));
 console.log(' 4:', r.issues.filter(i => i.level === 'red').map(i => i.title).join(', '));
 
 // 5) TRS-Adapter falsch + Fix
@@ -82,4 +82,68 @@ r = E.analyze(st, db); let k = r.issues.find(i => i.title === 'Keine Clock'); as
 st.items[1].s.softThru = true; r = E.analyze(st, db); assert(!has(r, 'Keine Clock'));
 console.log('10: Soft-Thru-Fix ok | Kabelliste:', JSON.stringify(r.cableList));
 
+// 11) TS-Kabel für TRS-MIDI -> rot, TRS -> ok
+st = mk([['mf', 'arturia-microfreak', 0, 0], ['vb', 'korg-volca-bass', 40, 0]]);
+cab(st, 'mf', 'ao', 'vb', 'i', 'A'); st.cables[0].jack = 'TS';
+r = E.analyze(st, db); assert(has(r, 'Mono-Klinkenkabel für MIDI'));
+st.cables[0].jack = 'TRS'; r = E.analyze(st, db); assert(!has(r, 'Mono-Klinkenkabel für MIDI'));
+console.log('11: TS/TRS bei MIDI ok');
+
+// 12) TRS A an TRS B: ohne Konverter rot, mit Konverter ok
+st = mk([['mf', 'arturia-microfreak', 0, 0], ['x', 'korg-volca-bass', 40, 0]]);
+db.BY_ID['korg-volca-bass'].ports.unshift({ id: 'bi', dir: 'in', con: 'trs', trs: 'B', label: 'In' });
+cab(st, 'mf', 'ao', 'x', 'bi'); st.cables[0].jack = 'TRS';
+r = E.analyze(st, db); assert(has(r, 'TRS-Typ passt nicht'));
+st.cables[0].conv = true; r = E.analyze(st, db); assert(!has(r, 'TRS-Typ passt nicht'));
+db.BY_ID['korg-volca-bass'].ports.shift();
+console.log('12: A↔B-Konverter ok');
+
+// 13) Rollen: Slave ohne Clock rot, Frei nur Info; Master-Vergleich findet den besseren Master
+st = mk([['ks', 'arturia-keystep', 0, 0], ['dt', 'elektron-digitakt-ii', 60, 0], ['vb', 'korg-volca-bass', 90, 0]]);
+st.items[0].s.clock = 'master'; st.items[1].s.clock = 'slave';
+cab(st, 'dt', 'o', 'vb', 'i'); cab(st, 'dt', 't', 'ks', 'i');
+r = E.analyze(st, db);
+assert(has(r, 'Keine Clock'));
+const best = r.masterCompare[0];
+assert.strictEqual(best.uid, 'dt', 'Digitakt wäre der bessere Master: ' + JSON.stringify(r.masterCompare));
+assert(has(r, 'Besserer Master möglich'));
+st.items[1].s.clock = 'free'; r = E.analyze(st, db); assert(has(r, 'Läuft frei'));
+console.log('13: Rollen + Master-Vergleich ok ->', r.masterCompare.map(m => m.name + ':' + m.red).join(', '));
+
+// 14) Audio: Digitakt symmetrisch mit TS -> gelb; volca Stereo-3,5 in Mono ohne Y -> gelb; nicht zu hören
+st = mk([['dt', 'elektron-digitakt-ii', 0, 0], ['vb', 'korg-volca-bass', 30, 0], ['mx', 'generisch-mixer-4-kanale-4-mono', 60, 0], ['mon', 'generisch-studiomonitore-paar', 100, 0], ['md', 'behringer-model-d', 0, 40]]);
+cab(st, 'dt', 'Lb', 'mx', 'c1'); st.cables.at(-1).jack = 'TS';
+cab(st, 'dt', 'Rb', 'mx', 'c2'); st.cables.at(-1).jack = 'TRS';
+cab(st, 'vb', 'S35', 'mx', 'c3'); st.cables.at(-1).jack = 'TS';
+cab(st, 'mx', 'Lb', 'mon', 'xL'); st.cables.at(-1).jack = 'TRS';
+cab(st, 'mx', 'Rb', 'mon', 'xR'); st.cables.at(-1).jack = 'TRS';
+r = E.analyze(st, db);
+assert(has(r, 'Unsymmetrisch verkabelt')); assert(has(r, 'Nur ein Kanal')); assert(has(r, 'Nicht zu hören'));
+assert(r.audible.dt && r.audible.vb && !r.audible.md);
+console.log('14: Audio-Prüfung ok | Kabelliste:', r.cableList.map(c => c.n + '× ' + c.label).join(' / '));
+
+// 15) canConnect: Audio an MIDI verboten
+const A = db.BY_ID['elektron-digitakt-ii'];
+assert(!E.canConnect({ uid: 'a' }, A.ports.find(p => p.id === 'Lb'), { uid: 'b' }, A.ports.find(p => p.id === 'i')).ok);
+console.log('15: Audio/MIDI getrennt ok');
+
 console.log('Alle Tests grün.');
+
+// 16) Einsteiger-Assistent: Digitakt + minilogue + volca bass + TR-8S + KeyStep -> fehlerfreies Setup
+const W = require('../src/wizard.js');
+const ids = ['elektron-digitakt-ii', 'korg-minilogue-xd-module', 'korg-volca-bass', 'roland-tr-8s', 'arturia-keystep'];
+const out = W.buildSetup({ devices: ids, master: -1, roles: { 1: 'pads', 2: 'bass', 3: 'drums' }, player: 4, have: { hub: null, mixer: null, monitors: true, din: 2 } }, db, E);
+r = E.analyze(out.state, db);
+const reds = r.issues.filter(i => i.level === 'red');
+assert(!reds.length, 'Assistent-Setup hat Fehler: ' + reds.map(i => i.title + ': ' + i.text).join(' | '));
+console.log('16: Assistent ok | Master:', out.state.items.find(i => i.s.clock === 'master').dev, '| Vorschläge:', out.suggested.map(s => s.name).join(', '));
+console.log('    Gelb:', r.issues.filter(i => i.level === 'yellow').map(i => i.title + ' – ' + i.text).join(' | ') || 'keine');
+console.log('    Einkauf:', W.shopping(r.cableList, { din: 2 }).join(' / '));
+console.log('    Notizen:', out.notes.join(' '));
+
+// 17) Ohne Hub: zwei Geräte in Kette
+const out2 = W.buildSetup({ devices: ['elektron-digitakt-ii', 'korg-volca-bass', 'korg-volca-beats'], master: 0, roles: { 1: 'bass', 2: 'drums' }, have: {} }, db, E);
+r = E.analyze(out2.state, db);
+assert(!r.issues.some(i => i.level === 'red'), r.issues.filter(i => i.level === 'red').map(i => i.text).join(' | '));
+console.log('17: Assistent klein ok | Vorschläge:', out2.suggested.map(s => s.name + ' (' + s.why + ')').join(', '));
+console.log('Assistent-Tests grün.');
