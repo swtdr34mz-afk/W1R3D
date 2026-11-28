@@ -166,7 +166,36 @@
     const plateH = Math.max(1.8, Math.min(3.4, d * 0.16));
     let ax = pad, ay = top, aw = w - 2 * pad, ah = d - top - pad;
 
-    if (dev.router) {
+    if (dev.type === 'monitor') {
+      // Zwei Lautsprecher von oben: Gehäuse + Membranen
+      const bw = (w - 3 * pad) / 2;
+      for (let k = 0; k < 2; k++) {
+        const bx = pad + k * (bw + pad), cx = bx + bw / 2, cy = d * 0.52, r = Math.min(bw, d) * 0.3;
+        s += `<rect x="${f(bx)}" y="${f(top)}" width="${f(bw)}" height="${f(d - top - pad)}" rx="0.8" fill="#000" opacity="0.25"/>`;
+        s += `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r * 1.15)}" fill="#0b0b0c"/><circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r)}" fill="url(#${t.knob})" opacity="0.8"/><circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r * 0.35)}" fill="#111"/>`;
+        s += `<ellipse cx="${f(cx - r * 0.35)}" cy="${f(cy - r * 0.4)}" rx="${f(r * 0.3)}" ry="${f(r * 0.15)}" fill="url(#g-spec)" opacity="${f(0.5 - k * 0.3)}"/>`;
+        s += `<text x="${f(cx)}" y="${f(d - pad - 0.5)}" font-size="1.2" text-anchor="middle" fill="${t.inkSoft}" font-family="sans-serif">${k ? 'R' : 'L'}</text>`;
+      }
+      s += namePlate(dev, pad + 0.2, top + 2.2, w * 0.5, t);
+    } else if (dev.type === 'mixer' || dev.type === 'interface') {
+      // Kanalzüge: je Kanal eine Spalte mit Potis und Fader, rechts die Summe
+      const chans = [...new Set(dev.ports.filter(p => p.dir === 'ain').map(p => p.chan))].filter(Boolean);
+      const n = chans.length + 1, cw = aw / n, plate = 2.6;
+      const fh = Math.max(3, (ah - plate) * 0.38), knobsH = ah - plate - fh - 1.2;
+      for (let k = 0; k < n; k++) {
+        const cx = ax + (k + 0.5) * cw, master = k === n - 1;
+        const rows = Math.max(1, Math.min(4, Math.floor(knobsH / Math.max(1.8, cw * 0.95))));
+        const r = Math.min(cw * 0.3, knobsH / rows * 0.3);
+        for (let j = 0; j < rows; j++) s += knob(cx, ay + (j + 0.5) * knobsH / rows, r, R, t, w, d);
+        const fy = ay + knobsH + 0.6;
+        s += `<rect x="${f(cx - 0.12)}" y="${f(fy)}" width="0.24" height="${f(fh)}" rx="0.1" fill="#000" opacity="0.7"/>`;
+        const pos = fy + fh * (0.25 + R() * 0.35);
+        s += `<rect x="${f(cx - cw * 0.28)}" y="${f(pos - 0.45)}" width="${f(cw * 0.56)}" height="0.9" rx="0.15" fill="${master ? '#b91c1c' : t === TONES.dark ? '#d4d4d0' : '#2a2a2c'}"/><rect x="${f(cx - cw * 0.28)}" y="${f(pos - 0.06)}" width="${f(cw * 0.56)}" height="0.12" fill="#000" opacity="0.5"/>`;
+        if (k < n - 1) s += `<line x1="${f(ax + (k + 1) * cw)}" y1="${f(ay + 0.2)}" x2="${f(ax + (k + 1) * cw)}" y2="${f(fy + fh)}" stroke="${t.panelLine}" stroke-width="0.05"/>`;
+        s += `<text x="${f(cx)}" y="${f(fy + fh + 1.1)}" font-size="${f(Math.min(0.8, cw * 0.4))}" text-anchor="middle" fill="${t.inkSoft}" font-family="sans-serif">${master ? 'MAIN' : chans[k]}</text>`;
+      }
+      s += namePlate(dev, pad + 0.2, d - pad - 0.2, aw * 0.8, t);
+    } else if (dev.router) {
       const n = dev.ports.length;
       for (let i = 0; i < n; i++) {
         const lx = pad + 0.8 + i * (aw - 1.6) / Math.max(1, n - 1);

@@ -11,7 +11,7 @@
   --bg: #07090b; --bg2: #0d1115; --bg3: #141a20; --line: #1f2a33; --line2: #2b3945;
   --ink: #e6f1f4; --ink2: #9fb3bd; --ink3: #64798a;
   --cyan: #22d3ee; --cyan2: #0e7490; --mag: #e879f9; --usb: #d4d4d8;
-  --red: #f43f5e; --yellow: #facc15; --green: #4ade80; --info: #60a5fa;
+  --orange: #fb923c; --red: #f43f5e; --yellow: #facc15; --green: #4ade80; --info: #60a5fa;
   --font: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif; --mono: 'JetBrains Mono', ui-monospace, monospace;
 }
 * { box-sizing: border-box; }
@@ -63,6 +63,7 @@ button { cursor: pointer; }
 .b.din { color: var(--cyan); border-color: rgba(34,211,238,.4); }
 .b.trs { color: var(--mag); border-color: rgba(232,121,249,.4); }
 .b.usb { color: var(--usb); border-color: rgba(212,212,216,.35); }
+.b.aud { color: var(--orange); border-color: rgba(251,146,60,.4); }
 .b.unk { color: var(--yellow); border-color: rgba(250,204,21,.35); }
 
 .stage { position: relative; min-width: 0; min-height: 0; background: radial-gradient(ellipse at 50% 40%, #0e151a 0%, #06080a 70%); overflow: hidden; }
@@ -98,6 +99,7 @@ button { cursor: pointer; }
 .port.din .jack { fill: #0b2f36; } .port.din .ring { stroke: var(--cyan); }
 .port.trs .jack { fill: #2a0e30; } .port.trs .ring { stroke: var(--mag); }
 .port.usb .jack { fill: #2a2a2e; } .port.usb .ring { stroke: var(--usb); }
+.port.audio .jack { fill: #2b1606; } .port.audio .ring { stroke: var(--orange); }
 .port .ring { fill: none; stroke-width: 0.18; }
 .port.used .jack { fill: #000; }
 .port.pending .ring { stroke: #fff; stroke-width: 0.35; animation: beat .6s infinite; }
@@ -107,6 +109,8 @@ button { cursor: pointer; }
 .cable.shadow { stroke: #000; stroke-opacity: 0.55; stroke-width: 0.9; pointer-events: none; }
 .cable.main { stroke-width: 0.48; }
 .cable.din { stroke: var(--cyan); } .cable.trs { stroke: var(--mag); } .cable.usb { stroke: var(--usb); }
+.cable.audio { stroke: var(--orange); } .cable.audio.ts { stroke-dasharray: 0.1 0; }
+.cable.warnc { stroke: var(--yellow); }
 .cable.broken { stroke: var(--red); stroke-dasharray: 0.9 0.6; }
 .cable.sel { stroke-width: 0.8; filter: drop-shadow(0 0 0.5px #fff); }
 .cable.hit { stroke: transparent; stroke-width: 2.4; }
@@ -124,18 +128,18 @@ button { cursor: pointer; }
 .summary { display: flex; gap: 8px; margin-bottom: 12px; }
 .sum { flex: 1; border: 1px solid var(--line); border-radius: 10px; padding: 8px; text-align: center; background: var(--bg3); }
 .sum b { display: block; font-size: 22px; }
-.sum.r b { color: var(--red); } .sum.y b { color: var(--yellow); } .sum.g b { color: var(--green); }
+.sum.r b { color: var(--red); } .sum.t b { color: var(--cyan); } .sum.y b { color: var(--yellow); } .sum.g b { color: var(--green); }
 .sum span { font-size: 11px; color: var(--ink3); }
 .issue { border: 1px solid var(--line); border-left: 4px solid; border-radius: 9px; padding: 9px 11px; margin-bottom: 8px; background: var(--bg3); cursor: pointer; }
 .issue.red { border-left-color: var(--red); } .issue.yellow { border-left-color: var(--yellow); }
-.issue.green { border-left-color: var(--green); } .issue.info { border-left-color: var(--info); }
+.issue.green { border-left-color: var(--green); } .issue.info { border-left-color: var(--info); } .issue.tip { border-left-color: var(--cyan); }
 .issue h4 { margin: 0 0 3px; font-size: 13px; display: flex; align-items: center; gap: 6px; }
 .issue p { margin: 0; color: var(--ink2); font-size: 12.5px; line-height: 1.45; }
 .issue .tip { margin-top: 5px; color: var(--ink); font-size: 12px; }
 .issue .fix { margin-top: 7px; }
 .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
 .dot.red { background: var(--red); box-shadow: 0 0 6px var(--red); } .dot.yellow { background: var(--yellow); box-shadow: 0 0 6px var(--yellow); }
-.dot.green { background: var(--green); box-shadow: 0 0 6px var(--green); } .dot.info { background: var(--info); }
+.dot.green { background: var(--green); box-shadow: 0 0 6px var(--green); } .dot.info { background: var(--info); } .dot.tip { background: var(--cyan); box-shadow: 0 0 6px var(--cyan); }
 .muted { color: var(--ink3); font-size: 12px; line-height: 1.5; }
 .toggle-row { display: flex; align-items: center; gap: 6px; margin: 8px 0 10px; font-size: 12px; color: var(--ink3); }
 table.list { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -208,6 +212,48 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
   #printout svg { width: 100%; height: auto; max-height: 120mm; }
 }
 
+/* Master testen, Rollen, Erklärungen */
+.mtest { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin-bottom: 10px; background: var(--bg3); }
+.mtest summary { cursor: pointer; font-size: 13px; font-weight: 600; }
+.mtest table { margin: 8px 0 6px; }
+.mtest td.bad { color: var(--red); font-family: var(--mono); } .mtest td.good { color: var(--green); font-family: var(--mono); }
+.best { font-size: 10px; color: #001014; background: var(--cyan); border-radius: 4px; padding: 1px 5px; margin-left: 4px; white-space: nowrap; }
+.gloss { margin-top: 6px; font-size: 12px; color: var(--ink2); }
+.gloss summary { cursor: pointer; color: var(--cyan); }
+.segs { display: flex; gap: 4px; margin: 6px 0 4px; }
+.seg { flex: 1; padding: 6px 0; border-radius: 7px; border: 1px solid var(--line2); background: var(--bg); color: var(--ink2); font-size: 12px; }
+.seg.on { background: var(--cyan); color: #001014; border-color: var(--cyan); font-weight: 700; }
+.seg:disabled { opacity: 0.35; cursor: not-allowed; }
+h5.sub { margin: 12px 0 4px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink3); font-weight: 500; }
+.layer-tools { position: absolute; left: 12px; top: 12px; display: flex; gap: 4px; }
+.layer-tools .btn { background: rgba(13,17,21,.9); }
+.layer-tools .btn.on { border-color: var(--cyan); color: var(--cyan); }
+.beginner-toggle input { accent-color: var(--cyan); }
+
+/* Assistent */
+.wiz { position: fixed; inset: 0; background: rgba(0,0,0,.65); display: none; place-items: center; z-index: 100; padding: 16px; }
+.wiz.open { display: grid; }
+.wiz-box { width: min(680px, 100%); max-height: 92vh; display: flex; flex-direction: column; background: var(--bg2); border: 1px solid var(--line2); border-radius: 16px; box-shadow: 0 30px 80px rgba(0,0,0,.7); }
+.wz-steps { display: flex; gap: 6px; padding: 12px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; font-size: 11px; color: var(--ink3); }
+.wz-steps span.on { color: var(--cyan); font-weight: 600; } .wz-steps span.done { color: var(--ink2); }
+.wz-body { padding: 16px 18px; overflow-y: auto; }
+.wz-body h2 { margin: 0 0 8px; font-size: 20px; } .wz-body h3 { font-size: 13px; color: var(--ink2); margin: 14px 0 6px; }
+.wz-body p { line-height: 1.5; color: var(--ink2); }
+.wz-hits { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px; margin-top: 10px; max-height: 260px; overflow-y: auto; }
+.wz-hit { text-align: left; background: var(--bg3); border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; }
+.wz-hit:hover { border-color: var(--cyan2); }
+.wz-hit b { display: block; font-size: 13px; } .wz-hit span { font-size: 11px; color: var(--ink3); }
+.wz-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.wz-chip { display: inline-flex; align-items: center; gap: 6px; background: rgba(34,211,238,.12); border: 1px solid var(--cyan2); color: var(--cyan); border-radius: 99px; padding: 4px 4px 4px 10px; font-size: 13px; }
+.wz-chip button { background: none; border: 0; color: var(--cyan); font-size: 16px; line-height: 1; padding: 0 6px; }
+.wz-opts { display: grid; gap: 6px; }
+.wz-opt { display: flex; align-items: center; gap: 8px; background: var(--bg3); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; cursor: pointer; }
+.wz-opt input { accent-color: var(--cyan); }
+.wz-num { width: 70px; background: var(--bg); border: 1px solid var(--line2); border-radius: 6px; padding: 5px 6px; color: var(--ink); }
+.wz-foot { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line); }
+.wz-foot .btn:disabled { opacity: .4; }
+@media (max-width: 900px) { .top #wizBtn { padding: 6px 8px; } .beginner-toggle { font-size: 12px !important; gap: 4px !important; } .layer-tools { top: 56px; } }
+
 </style>
 </head>
 <body>
@@ -216,13 +262,16 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
   <header class="top">
     <div class="logo">W1R3D<small>DAWLESS SETUP PLANNER</small></div>
     <input class="setup-name" id="setupName" aria-label="Name des Setups">
-    <label class="field">Taktgeber <select id="master"></select></label>
+    <label class="field">Master <select id="master"></select></label>
+    <label class="field beginner-toggle"><input type="checkbox" id="beginner"> Einsteiger</label>
+    <button class="btn" id="wizBtn" title="Assistent: Setup Schritt für Schritt bauen">✦ Assistent</button>
     <label class="field hide-m">Tisch <input type="number" id="tw" min="30" step="10"> × <input type="number" id="td" min="20" step="10"> cm</label>
     <div class="spacer"></div>
     <button class="btn ghost hide-m" id="undo" title="Rückgängig (Strg+Z)">↶</button>
     <div class="menu-wrap">
       <button class="btn" id="menuBtn">Setup ▾</button>
       <div class="menu" id="menu">
+        <button data-a="wizard">Assistent: Setup bauen lassen</button>
         <button data-a="new">Neues leeres Setup</button>
         <button data-a="example">Beispiel-Setup laden</button>
         <button data-a="share">Link zum Teilen kopieren</button>
@@ -245,10 +294,11 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
     </aside>
     <section class="stage" id="stage">
       <svg id="board" xmlns="http://www.w3.org/2000/svg"><g id="layer"></g></svg>
-      <div class="empty-hint" id="emptyHint"><div><b>Dein Tisch ist leer</b>Zieh links Geräte auf den Tisch oder tipp sie an. Dann eine Buchse antippen und zur nächsten ziehen – fertig ist das Kabel.</div></div>
+      <div class="empty-hint" id="emptyHint"><div><b>Dein Tisch ist leer</b>Zieh links Geräte auf den Tisch oder tipp sie an. Dann eine Buchse antippen und zur nächsten ziehen – fertig ist das Kabel.<br><br>Neu dabei? Oben auf <b style="display:inline;font-size:inherit">✦ Assistent</b> – dann baue ich dir das Setup.</div></div>
       <button class="btn play" id="play">▶ Start</button>
       <div class="toast" id="toast"></div>
       <div class="stage-hint">Ziehen = verschieben · Buchse → Buchse = Kabel · Mausrad = Zoom · leere Fläche ziehen = Ansicht schieben</div>
+      <div class="layer-tools"><button class="btn small on" data-layer="all">Alles</button><button class="btn small" data-layer="midi">MIDI</button><button class="btn small" data-layer="audio">Audio</button></div>
       <div class="stage-tools"><button class="btn small" id="zout">−</button><button class="btn small" id="zfit">Alles</button><button class="btn small" id="zin">+</button></div>
     </section>
     <aside class="panel" id="panel">
@@ -265,6 +315,7 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
     <button data-m="sheets">Zettel</button>
   </nav>
 </div>
+<div class="wiz" id="wiz"><div class="wiz-box" id="wizBox" role="dialog" aria-label="Einsteiger-Assistent"></div></div>
 <div id="printout"></div>
 <script>
 /* W1R3D – Geräte-Datenbank
@@ -279,8 +330,16 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
  *   u   USB (Gerät, braucht einen USB-Host)
  *   h   USB-Host-Buchse (hier kann ein USB-MIDI-Gerät rein)
  *
+ * Audio (Option au, sonst Standard je Typ):
+ *   L R   Ausgang links/rechts, 6,3 mm unsymmetrisch     Lb Rb  dasselbe symmetrisch
+ *   M     Mono-Ausgang 6,3 mm unsymm.   Mb  symmetrisch   M35  Mono 3,5 mm
+ *   S35   Stereo-Ausgang 3,5 mm (ein Stecker für links + rechts)
+ *   mi    Mono-Kanal-Eingang (6,3 mm, symmetrisch)        si  Stereo-Kanal (L + R)
+ *   xi    Monitor-Eingang (symmetrisch, XLR/Klinke)
+ *
  * Typen: synth (Desktop/Modul), keys (Keyboard-Synth), drum, groove (Groovebox/Sampler),
- *        seq (Sequencer), ctrl (Controller ohne Klang), hub, thru, merge, usbhub
+ *        seq (Sequencer), ctrl (Controller ohne Klang), hub, thru, merge, usbhub,
+ *        mixer, interface (Audio-Interface), monitor (Lautsprecher)
  *
  * Optionen: c  Clock ('sr' senden+empfangen, 'r' nur empfangen, 's' nur senden, '-' keine)
  *           th 'soft' = Soft-Thru einstellbar (Out kann Eingang weiterleiten)
@@ -302,22 +361,22 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
 
   const RAW = [
     // ---------- Elektron ----------
-    ['Elektron', 'Digitakt II', 'groove', 21.5, 17.6, 'i o t u', '#3b3c40', { ...ELEKTRON, tr: 16, md: 1 }],
-    ['Elektron', 'Digitakt', 'groove', 21.5, 17.6, 'i o t u', '#2f3034', { ...ELEKTRON, tr: 8, md: 1 }],
-    ['Elektron', 'Digitone II', 'groove', 21.5, 17.6, 'i o t u', '#34363c', { ...ELEKTRON, tr: 16, md: 1 }],
-    ['Elektron', 'Digitone', 'groove', 21.5, 17.6, 'i o t u', '#2c2e33', { ...ELEKTRON, tr: 8, md: 1 }],
-    ['Elektron', 'Syntakt', 'groove', 21.5, 17.6, 'i o t u', '#3a3a3a', { ...ELEKTRON, tr: 12, md: 1 }],
-    ['Elektron', 'Analog Four MKII', 'groove', 38.5, 22.5, 'i o t u', '#2a2b2e', { ...ELEKTRON, tr: 4 }],
-    ['Elektron', 'Analog Rytm MKII', 'groove', 38.5, 22.5, 'i o t u', '#2a2b2e', { ...ELEKTRON, tr: 1, md: 1 }],
-    ['Elektron', 'Octatrack MKII', 'groove', 38.5, 22.5, 'i o t u', '#25262a', { ...ELEKTRON, tr: 8 }],
-    ['Elektron', 'Tonverk', 'groove', 34, 18, 'i o t u', '#3d3e42', { ...ELEKTRON, tr: 8, ok: 0 }],
+    ['Elektron', 'Digitakt II', 'groove', 21.5, 17.6, 'i o t u', '#3b3c40', { ...ELEKTRON, tr: 16, md: 1, au: 'Lb Rb' }],
+    ['Elektron', 'Digitakt', 'groove', 21.5, 17.6, 'i o t u', '#2f3034', { ...ELEKTRON, tr: 8, md: 1, au: 'Lb Rb' }],
+    ['Elektron', 'Digitone II', 'groove', 21.5, 17.6, 'i o t u', '#34363c', { ...ELEKTRON, tr: 16, md: 1, au: 'Lb Rb' }],
+    ['Elektron', 'Digitone', 'groove', 21.5, 17.6, 'i o t u', '#2c2e33', { ...ELEKTRON, tr: 8, md: 1, au: 'Lb Rb' }],
+    ['Elektron', 'Syntakt', 'groove', 21.5, 17.6, 'i o t u', '#3a3a3a', { ...ELEKTRON, tr: 12, md: 1, au: 'Lb Rb' }],
+    ['Elektron', 'Analog Four MKII', 'groove', 38.5, 22.5, 'i o t u', '#2a2b2e', { ...ELEKTRON, tr: 4, au: 'Lb Rb' }],
+    ['Elektron', 'Analog Rytm MKII', 'groove', 38.5, 22.5, 'i o t u', '#2a2b2e', { ...ELEKTRON, tr: 1, md: 1, au: 'Lb Rb' }],
+    ['Elektron', 'Octatrack MKII', 'groove', 38.5, 22.5, 'i o t u', '#25262a', { ...ELEKTRON, tr: 8, au: 'Lb Rb' }],
+    ['Elektron', 'Tonverk', 'groove', 34, 18, 'i o t u', '#3d3e42', { ...ELEKTRON, tr: 8, ok: 0, au: 'Lb Rb' }],
     ['Elektron', 'Model:Samples', 'groove', 26, 18, 'ai ao u', '#d8d8d4', { c: 'sr', tr: 6 }],
     ['Elektron', 'Model:Cycles', 'groove', 26, 18, 'ai ao u', '#d8d8d4', { c: 'sr', tr: 6 }],
 
     // ---------- Korg ----------
     ['Korg', 'minilogue xd', 'keys', 50, 30, 'i o u', '#2b2b2d', { k: 37, mc: 'GLOBAL EDIT › MIDI Ch', mk: 'GLOBAL EDIT › Clock Source', q: ['Kein MIDI Thru – leitet nichts weiter.'], ok: 1 }],
     ['Korg', 'minilogue xd module', 'synth', 50, 17.9, 'i o u', '#2b2b2d', { seq: true, ok: 1, md: 1 }],
-    ['Korg', 'monologue', 'keys', 35, 27, 'i o u', '#3a3a40', { k: 25, seq: true }],
+    ['Korg', 'monologue', 'keys', 35, 27, 'i o u', '#3a3a40', { k: 25, seq: true, au: 'M' }],
     ['Korg', 'prologue 8', 'keys', 79, 34, 'i o u', '#3b3b3e', { k: 49 }],
     ['Korg', 'prologue 16', 'keys', 97, 34, 'i o u', '#3b3b3e', { k: 61 }],
     ['Korg', 'opsix mkII', 'keys', 57, 34, 'i o u', '#2c2c30', { k: 37, seq: true }],
@@ -329,21 +388,21 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
     ['Korg', 'multi/poly', 'keys', 66, 35, 'i o u', '#2a2a2a', { k: 37, seq: true }],
     ['Korg', 'multi/poly module', 'synth', 45, 26, 'i o u', '#2a2a2a', { seq: true }],
     ['Korg', 'microKORG 2', 'keys', 53, 24, 'i o u', '#2b2b2b', { k: 37, seq: true }],
-    ['Korg', 'MS-20 mini', 'keys', 49, 28, 'i', '#2a2a2a', { k: 37, c: '-', nt: false }],
+    ['Korg', 'MS-20 mini', 'keys', 49, 28, 'i', '#2a2a2a', { k: 37, c: '-', nt: false, au: 'M' }],
     ['Korg', 'KingKORG NEO', 'keys', 57, 32, 'i o u', '#2c2c30', { k: 37 }],
     ['Korg', 'Nautilus 61', 'keys', 102, 35, 'i o t u', '#2a2a2a', { k: 61, seq: true }],
     ['Korg', 'drumlogue', 'drum', 34, 23, 'i o u', '#303034', { c: 'sr' }],
-    ['Korg', 'NTS-1 digital kit mkII', 'synth', 13, 9, 'ai ao u', '#d0d0d0', { seq: true }],
+    ['Korg', 'NTS-1 digital kit mkII', 'synth', 13, 9, 'ai ao u', '#d0d0d0', { seq: true, au: 'S35' }],
     ['Korg', 'SQ-64', 'seq', 34, 15, 'i o u', '#2b2b2b', { tr: 4 }],
-    ['Korg', 'volca keys', 'synth', 19.3, 11.5, 'i', '#c9c9c4', { ...VOLCA, md: 1 }],
-    ['Korg', 'volca bass', 'synth', 19.3, 11.5, 'i', '#c9c9c4', { ...VOLCA, md: 1 }],
-    ['Korg', 'volca beats', 'drum', 19.3, 11.5, 'i', '#c9c9c4', { ...VOLCA, ch: 10, md: 1 }],
-    ['Korg', 'volca fm2', 'synth', 19.3, 11.5, 'i', '#c9c9c4', { ...VOLCA, md: 1 }],
-    ['Korg', 'volca sample2', 'drum', 19.3, 11.5, 'i u', '#c9c9c4', { ...VOLCA, ok: 0, ch: 10, md: 1 }],
-    ['Korg', 'volca drum', 'drum', 19.3, 11.5, 'i', '#c9c9c4', { ...VOLCA, ch: 10, md: 1 }],
-    ['Korg', 'volca modular', 'synth', 19.3, 11.5, 'i', '#c9c9c4', { ...VOLCA, md: 1 }],
-    ['Korg', 'volca nubass', 'synth', 19.3, 11.5, 'i', '#c9c9c4', { ...VOLCA, md: 1 }],
-    ['Korg', 'volca kick', 'drum', 19.3, 11.5, 'i', '#c9c9c4', { ...VOLCA, ch: 10, md: 1 }],
+    ['Korg', 'volca keys', 'synth', 19.3, 11.5, 'i', '#c9c9c4', { ...VOLCA, md: 1, au: 'S35' }],
+    ['Korg', 'volca bass', 'synth', 19.3, 11.5, 'i', '#c9c9c4', { ...VOLCA, md: 1, au: 'S35' }],
+    ['Korg', 'volca beats', 'drum', 19.3, 11.5, 'i', '#c9c9c4', { ...VOLCA, ch: 10, md: 1, au: 'S35' }],
+    ['Korg', 'volca fm2', 'synth', 19.3, 11.5, 'i', '#c9c9c4', { ...VOLCA, md: 1, au: 'S35' }],
+    ['Korg', 'volca sample2', 'drum', 19.3, 11.5, 'i u', '#c9c9c4', { ...VOLCA, ok: 0, ch: 10, md: 1, au: 'S35' }],
+    ['Korg', 'volca drum', 'drum', 19.3, 11.5, 'i', '#c9c9c4', { ...VOLCA, ch: 10, md: 1, au: 'S35' }],
+    ['Korg', 'volca modular', 'synth', 19.3, 11.5, 'i', '#c9c9c4', { ...VOLCA, md: 1, au: 'S35' }],
+    ['Korg', 'volca nubass', 'synth', 19.3, 11.5, 'i', '#c9c9c4', { ...VOLCA, md: 1, au: 'S35' }],
+    ['Korg', 'volca kick', 'drum', 19.3, 11.5, 'i', '#c9c9c4', { ...VOLCA, ch: 10, md: 1, au: 'S35' }],
 
     // ---------- Roland ----------
     ['Roland', 'TR-8S', 'drum', 40.9, 26.3, 'i o u', '#1e1e1f', { c: 'sr', th: 'soft', ch: 10, ok: 1, md: 1 }],
@@ -352,13 +411,13 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
     ['Roland', 'MC-707', 'groove', 43, 27, 'i o u', '#1d1d1e', { c: 'sr', th: 'soft', tr: 8 }],
     ['Roland', 'MC-101', 'groove', 19, 13, 'ai ao u', '#1d1d1e', { c: 'sr', tr: 4 }],
     ['Roland', 'SP-404MKII', 'groove', 18, 27, 'u', '#2a2a2a', { c: 'sr' }],
-    ['Roland', 'S-1', 'synth', 30, 13, 'ai ao u', '#d4d4d0', { ...BOUTIQUE }],
-    ['Roland', 'T-8', 'drum', 18.8, 10.6, 'ai ao u', '#d4d4d0', { ...BOUTIQUE, ch: 10, md: 1 }],
-    ['Roland', 'J-6', 'synth', 18.8, 10.6, 'ai ao u', '#d4d4d0', { ...BOUTIQUE, md: 1 }],
-    ['Roland', 'JU-06A', 'synth', 30, 13, 'i o u', '#2a2a2a', { ...BOUTIQUE }],
-    ['Roland', 'JX-08', 'synth', 30, 13, 'i o u', '#2a2a2a', { ...BOUTIQUE }],
-    ['Roland', 'SH-01A', 'synth', 30, 13, 'i o u', '#2a2a2a', { ...BOUTIQUE }],
-    ['Roland', 'JD-08', 'synth', 30, 13, 'i o u', '#2a2a2a', { ...BOUTIQUE }],
+    ['Roland', 'S-1', 'synth', 30, 13, 'ai ao u', '#d4d4d0', { ...BOUTIQUE, au: 'S35' }],
+    ['Roland', 'T-8', 'drum', 18.8, 10.6, 'ai ao u', '#d4d4d0', { ...BOUTIQUE, ch: 10, md: 1, au: 'S35' }],
+    ['Roland', 'J-6', 'synth', 18.8, 10.6, 'ai ao u', '#d4d4d0', { ...BOUTIQUE, md: 1, au: 'S35' }],
+    ['Roland', 'JU-06A', 'synth', 30, 13, 'i o u', '#2a2a2a', { ...BOUTIQUE, au: 'S35' }],
+    ['Roland', 'JX-08', 'synth', 30, 13, 'i o u', '#2a2a2a', { ...BOUTIQUE, au: 'S35' }],
+    ['Roland', 'SH-01A', 'synth', 30, 13, 'i o u', '#2a2a2a', { ...BOUTIQUE, au: 'S35' }],
+    ['Roland', 'JD-08', 'synth', 30, 13, 'i o u', '#2a2a2a', { ...BOUTIQUE, au: 'S35' }],
     ['Roland', 'SH-4d', 'synth', 42, 26, 'i o u', '#262628', { seq: true }],
     ['Roland', 'GAIA 2', 'keys', 98, 31, 'i o u', '#262628', { k: 37 }],
     ['Roland', 'JUNO-X', 'keys', 101, 35, 'i o u', '#2a2a2a', { k: 61 }],
@@ -368,42 +427,42 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
     ['Roland', 'System-8', 'keys', 101, 37, 'i o u', '#1d1d1e', { k: 49 }],
 
     // ---------- Behringer ----------
-    ['Behringer', 'TD-3', 'synth', 32, 19, 'i ot u', '#b9b9b5', { c: 'sr', seq: true, ok: 1 }],
-    ['Behringer', 'TD-3-MO', 'synth', 32, 19, 'i ot u', '#b9b9b5', { c: 'sr', seq: true }],
-    ['Behringer', 'RD-6', 'drum', 32, 19, 'i ot u', '#b9b9b5', { c: 'sr', ch: 10 }],
+    ['Behringer', 'TD-3', 'synth', 32, 19, 'i ot u', '#b9b9b5', { c: 'sr', seq: true, ok: 1, au: 'M' }],
+    ['Behringer', 'TD-3-MO', 'synth', 32, 19, 'i ot u', '#b9b9b5', { c: 'sr', seq: true, au: 'M' }],
+    ['Behringer', 'RD-6', 'drum', 32, 19, 'i ot u', '#b9b9b5', { c: 'sr', ch: 10, au: 'M' }],
     ['Behringer', 'RD-8 MKII', 'drum', 50, 26, 'i o t u', '#2a2a2a', { c: 'sr', ch: 10 }],
     ['Behringer', 'RD-9', 'drum', 50, 26, 'i o t u', '#9a9a96', { c: 'sr', ch: 10 }],
     ['Behringer', 'LM Drum', 'drum', 46, 26, 'i o t u', '#2a2a2a', { c: 'sr', ch: 10 }],
-    ['Behringer', 'Crave', 'synth', 42, 13.6, 'i u', '#1f1f21', { c: 'sr', seq: true, ok: 1 }],
-    ['Behringer', 'Model D', 'synth', 42, 13.6, 'i t u', '#1f1f21', { c: '-', ok: 1, q: ['Kein MIDI Out – nur In und Thru.'] }],
+    ['Behringer', 'Crave', 'synth', 42, 13.6, 'i u', '#1f1f21', { c: 'sr', seq: true, ok: 1, au: 'M' }],
+    ['Behringer', 'Model D', 'synth', 42, 13.6, 'i t u', '#1f1f21', { c: '-', ok: 1, q: ['Kein MIDI Out – nur In und Thru.'], au: 'M' }],
     ['Behringer', 'Poly D', 'keys', 75, 36, 'i o t u', '#2a2a2a', { k: 37, seq: true }],
-    ['Behringer', 'Pro-1', 'synth', 42, 13.6, 'i t u', '#1f1f21', { seq: true }],
+    ['Behringer', 'Pro-1', 'synth', 42, 13.6, 'i t u', '#1f1f21', { seq: true, au: 'M' }],
     ['Behringer', 'Pro-800', 'synth', 42, 13.6, 'i o t u', '#1f1f21', { seq: true }],
     ['Behringer', 'Pro-16', 'keys', 90, 36, 'i o t u', '#2a2a2a', { k: 61, seq: true }],
-    ['Behringer', 'Neutron', 'synth', 42, 13.6, 'i t u', '#1f1f21', {}],
-    ['Behringer', 'K-2 MKII', 'synth', 42, 13.6, 'i t u', '#1f1f21', {}],
-    ['Behringer', 'MS-1 MKII', 'keys', 57, 30, 'i o u', '#2a2a2a', { k: 32, seq: true }],
-    ['Behringer', 'MS-5', 'synth', 42, 13.6, 'i t u', '#1f1f21', {}],
+    ['Behringer', 'Neutron', 'synth', 42, 13.6, 'i t u', '#1f1f21', { au: 'M' }],
+    ['Behringer', 'K-2 MKII', 'synth', 42, 13.6, 'i t u', '#1f1f21', { au: 'M' }],
+    ['Behringer', 'MS-1 MKII', 'keys', 57, 30, 'i o u', '#2a2a2a', { k: 32, seq: true, au: 'M' }],
+    ['Behringer', 'MS-5', 'synth', 42, 13.6, 'i t u', '#1f1f21', { au: 'M' }],
     ['Behringer', '2600', 'synth', 80, 34, 'i t u', '#2a2a2a', {}],
-    ['Behringer', 'Odyssey', 'keys', 66, 33, 'i o t u', '#2a2a2a', { k: 37, seq: true }],
+    ['Behringer', 'Odyssey', 'keys', 66, 33, 'i o t u', '#2a2a2a', { k: 37, seq: true, au: 'M' }],
     ['Behringer', 'DeepMind 12', 'keys', 100, 38, 'i o t u', '#2a2a2a', { k: 49, seq: true }],
     ['Behringer', 'UB-Xa', 'keys', 100, 40, 'i o t u', '#2a2a2a', { k: 61 }],
     ['Behringer', 'MonoPoly', 'keys', 75, 36, 'i o t u', '#2a2a2a', { k: 37 }],
-    ['Behringer', 'Wasp Deluxe', 'synth', 42, 13.6, 'i t u', '#e8e3d0', {}],
-    ['Behringer', 'Spice', 'synth', 42, 13.6, 'i t u', '#1f1f21', { seq: true }],
+    ['Behringer', 'Wasp Deluxe', 'synth', 42, 13.6, 'i t u', '#e8e3d0', { au: 'M' }],
+    ['Behringer', 'Spice', 'synth', 42, 13.6, 'i t u', '#1f1f21', { seq: true, au: 'M' }],
     ['Behringer', 'Edge', 'drum', 42, 13.6, 'i t u', '#1f1f21', { c: 'sr', seq: true }],
     ['Behringer', 'Grind', 'synth', 42, 13.6, 'i t u', '#1f1f21', { seq: true }],
     ['Behringer', 'Proton', 'synth', 42, 13.6, 'i t u', '#1f1f21', {}],
-    ['Behringer', 'Toro', 'synth', 42, 13.6, 'i t u', '#1f1f21', {}],
-    ['Behringer', 'JT-4000 Micro', 'synth', 20, 12, 'i u', '#2a2a2a', {}],
+    ['Behringer', 'Toro', 'synth', 42, 13.6, 'i t u', '#1f1f21', { au: 'M' }],
+    ['Behringer', 'JT-4000 Micro', 'synth', 20, 12, 'i u', '#2a2a2a', { au: 'S35' }],
     ['Behringer', 'Swing', 'ctrl', 48, 14, 'i o u', '#2a2a2a', { c: 'sr', seq: true, k: 32, tr: 1 }],
 
     // ---------- Arturia ----------
-    ['Arturia', 'MicroFreak', 'keys', 31.1, 23.3, 'ai ao u', '#f2f2ee', { k: 25, seq: true, md: 1 }],
+    ['Arturia', 'MicroFreak', 'keys', 31.1, 23.3, 'ai ao u', '#f2f2ee', { k: 25, seq: true, md: 1, au: 'Mb' }],
     ['Arturia', 'MiniFreak', 'keys', 59, 26, 'ai ao u', '#2a2a2a', { k: 37, seq: true }],
-    ['Arturia', 'MiniBrute 2', 'keys', 64, 35, 'i o u', '#2a2a2a', { k: 25, seq: true }],
-    ['Arturia', 'MiniBrute 2S', 'synth', 64, 30, 'i o u', '#2a2a2a', { seq: true }],
-    ['Arturia', 'MicroBrute', 'keys', 46, 24, 'i u', '#2a2a2a', { k: 25, seq: true }],
+    ['Arturia', 'MiniBrute 2', 'keys', 64, 35, 'i o u', '#2a2a2a', { k: 25, seq: true, au: 'M' }],
+    ['Arturia', 'MiniBrute 2S', 'synth', 64, 30, 'i o u', '#2a2a2a', { seq: true, au: 'M' }],
+    ['Arturia', 'MicroBrute', 'keys', 46, 24, 'i u', '#2a2a2a', { k: 25, seq: true, au: 'M' }],
     ['Arturia', 'PolyBrute 12', 'keys', 100, 40, 'i o t u', '#2a2a2a', { k: 61, seq: true }],
     ['Arturia', 'DrumBrute Impact', 'drum', 40, 21, 'i o u', '#2a2a2a', { c: 'sr', ch: 10 }],
     ['Arturia', 'KeyStep', 'ctrl', 48.5, 14, 'i o u', '#e9e9e5', { c: 'sr', seq: true, th: 'soft', k: 32, tr: 1 }],
@@ -417,7 +476,7 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
     // ---------- Novation ----------
     ['Novation', 'Circuit Tracks', 'groove', 24, 21, 'i o t u', '#1d1d1e', { c: 'sr', tr: 4, ok: 1, md: 1 }],
     ['Novation', 'Circuit Rhythm', 'groove', 24, 18, 'ai aot u', '#1d1d1e', { c: 'sr', tr: 1 }],
-    ['Novation', 'Bass Station II', 'keys', 45.7, 27.3, 'i o u', '#2a2a2a', { k: 25, seq: true, ok: 1, md: 1 }],
+    ['Novation', 'Bass Station II', 'keys', 45.7, 27.3, 'i o u', '#2a2a2a', { k: 25, seq: true, ok: 1, md: 1, au: 'M' }],
     ['Novation', 'Peak', 'synth', 46, 26, 'i o t u', '#2a2a2a', { seq: true }],
     ['Novation', 'Summit', 'keys', 91, 37, 'i o t u', '#2a2a2a', { k: 61, seq: true }],
     ['Novation', 'Launchpad Pro mk3', 'ctrl', 28, 26, 'ai ao at u', '#1d1d1e', { c: 'sr', seq: true, tr: 4 }],
@@ -437,13 +496,13 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
     ['Oberheim', 'OB-X8', 'keys', 105, 40, 'i o t u', '#2a2a2a', { k: 61 }],
 
     // ---------- Moog ----------
-    ['Moog', 'Grandmother', 'keys', 63, 36, 'i o t u', '#e9e4d6', { k: 32, seq: true, ok: 1 }],
+    ['Moog', 'Grandmother', 'keys', 63, 36, 'i o t u', '#e9e4d6', { k: 32, seq: true, ok: 1, au: 'M' }],
     ['Moog', 'Matriarch', 'keys', 87, 37, 'i o t u', '#e9e4d6', { k: 49, seq: true, ok: 1 }],
     ['Moog', 'Muse', 'keys', 95, 38, 'i o t u', '#2a2a2a', { k: 61, seq: true }],
-    ['Moog', 'Subsequent 37', 'keys', 67.9, 37.5, 'i o t u', '#2a2a2a', { k: 37, seq: true, ok: 1, md: 1 }],
-    ['Moog', 'Subsequent 25', 'keys', 54, 33, 'i o u', '#2a2a2a', { k: 25 }],
-    ['Moog', 'Messenger', 'keys', 54, 30, 'i o u', '#2a2a2a', { k: 32, seq: true }],
-    ['Moog', 'Mother-32', 'synth', 32, 13, 'i', '#2a2a2a', { seq: true, c: 'r' }],
+    ['Moog', 'Subsequent 37', 'keys', 67.9, 37.5, 'i o t u', '#2a2a2a', { k: 37, seq: true, ok: 1, md: 1, au: 'M' }],
+    ['Moog', 'Subsequent 25', 'keys', 54, 33, 'i o u', '#2a2a2a', { k: 25, au: 'M' }],
+    ['Moog', 'Messenger', 'keys', 54, 30, 'i o u', '#2a2a2a', { k: 32, seq: true, au: 'M' }],
+    ['Moog', 'Mother-32', 'synth', 32, 13, 'i', '#2a2a2a', { seq: true, c: 'r', au: 'M' }],
     ['Moog', 'Labyrinth', 'synth', 32, 13, 'ai', '#2a2a2a', { seq: true, c: 'r' }],
 
     // ---------- ASM ----------
@@ -467,22 +526,22 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
 
     // ---------- Kleinere Hersteller ----------
     ['Dreadbox', 'Nymphes', 'synth', 32, 14, 'ai u', '#2a2a2a', {}],
-    ['Dreadbox', 'Typhon', 'synth', 17, 12, 'ai ao u', '#2a2a2a', { seq: true }],
+    ['Dreadbox', 'Typhon', 'synth', 17, 12, 'ai ao u', '#2a2a2a', { seq: true, au: 'M35' }],
     ['Black Corporation', "Deckard's Dream MKII", 'synth', 48, 26, 'i o t u', '#2a2a2a', {}],
     ['Erica Synths', 'Perkons HD-01', 'drum', 46, 28, 'i o t u', '#2a2a2a', { c: 'sr', ch: 10 }],
-    ['Erica Synths', 'Bassline DB-01', 'synth', 30, 19, 'i o t u', '#2a2a2a', { c: 'sr', seq: true }],
+    ['Erica Synths', 'Bassline DB-01', 'synth', 30, 19, 'i o t u', '#2a2a2a', { c: 'sr', seq: true, au: 'M' }],
     ['Erica Synths', 'LXR-02', 'drum', 40, 21, 'i o u', '#2a2a2a', { c: 'sr', ch: 10 }],
     ['Erica Synths', 'Syntrx II', 'synth', 46, 28, 'i o u', '#2a2a2a', { seq: true }],
     ['Modal', 'Argon8', 'keys', 75, 31, 'i o t u', '#2a2a2a', { k: 37, seq: true }],
     ['Modal', 'Cobalt8', 'keys', 75, 31, 'i o t u', '#2a2a2a', { k: 37, seq: true }],
     ['UDO', 'Super 6', 'keys', 100, 40, 'i o t u', '#2a2a2a', { k: 49, seq: true }],
     ['Groove Synthesis', '3rd Wave', 'keys', 105, 45, 'i o t u', '#2a2a2a', { k: 61, seq: true }],
-    ['Make Noise', '0-Coast', 'synth', 25, 13, 'ai', '#2a2a2a', { c: 'r', seq: true }],
+    ['Make Noise', '0-Coast', 'synth', 25, 13, 'ai', '#2a2a2a', { c: 'r', seq: true, au: 'M35' }],
     ['1010music', 'blackbox', 'groove', 18, 13, 'ai ao u', '#1d1d1e', { c: 'sr', tr: 4 }],
-    ['Teenage Engineering', 'OP-1 field', 'groove', 29, 10, 'u h', '#d8d8d4', { c: 'sr', tr: 4 }],
-    ['Teenage Engineering', 'OP-XY', 'groove', 29, 10, 'ai ao u h', '#d8d8d4', { c: 'sr', tr: 8 }],
-    ['Teenage Engineering', 'EP-133 K.O. II', 'groove', 24, 19, 'ai ao u', '#d8d8d4', { c: 'sr', tr: 4 }],
-    ['Polyend', 'Tracker+', 'groove', 22, 15, 'ai ao u', '#1d1d1e', { c: 'sr', tr: 8 }],
+    ['Teenage Engineering', 'OP-1 field', 'groove', 29, 10, 'u h', '#d8d8d4', { c: 'sr', tr: 4, au: 'S35' }],
+    ['Teenage Engineering', 'OP-XY', 'groove', 29, 10, 'ai ao u h', '#d8d8d4', { c: 'sr', tr: 8, au: 'S35' }],
+    ['Teenage Engineering', 'EP-133 K.O. II', 'groove', 24, 19, 'ai ao u', '#d8d8d4', { c: 'sr', tr: 4, au: 'S35' }],
+    ['Polyend', 'Tracker+', 'groove', 22, 15, 'ai ao u', '#1d1d1e', { c: 'sr', tr: 8, au: 'S35' }],
     ['Polyend', 'Play+', 'groove', 33, 22, 'ai ao u', '#1d1d1e', { c: 'sr', tr: 16 }],
     ['Polyend', 'Synth', 'synth', 33, 22, 'ai ao u', '#1d1d1e', { seq: true }],
     ['Akai', 'MPC One+', 'groove', 27.2, 27.2, 'i o u h', '#2a2a2a', { c: 'sr', th: 'soft', tr: 8, md: 1 }],
@@ -506,11 +565,26 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
     ['Generisch', 'MIDI-Thru-Box 1 → 4', 'thru', 12, 7, 'i t*4', '#333338', { c: '-' }],
     ['Generisch', 'MIDI-Merger 2 → 1', 'merge', 10, 7, 'i*2 o', '#333338', { c: '-' }],
     ['Generisch', 'USB-MIDI-Host-Hub (4 × USB)', 'usbhub', 14, 8, 'h*4 i o', '#333338', { c: '-' }],
+
+    // ---------- Audio: Mixer, Interfaces, Lautsprecher ----------
+    ['Generisch', 'Mixer 4 Kanäle (4 × Mono)', 'mixer', 20, 24, '', '#333338', { au: 'mi*4 Lb Rb' }],
+    ['Generisch', 'Mixer 6 Kanäle (2 × Mono, 2 × Stereo)', 'mixer', 24, 28, '', '#333338', { au: 'mi*2 si*2 Lb Rb' }],
+    ['Generisch', 'Mixer 10 Kanäle (2 × Mono, 4 × Stereo)', 'mixer', 30, 32, '', '#333338', { au: 'mi*2 si*4 Lb Rb' }],
+    ['Generisch', 'Mixer 12 Kanäle (4 × Mono, 4 × Stereo)', 'mixer', 33, 36, '', '#333338', { au: 'mi*4 si*4 Lb Rb' }],
+    ['Generisch', 'Mixer 16 Kanäle (8 × Mono, 4 × Stereo)', 'mixer', 40, 40, '', '#333338', { au: 'mi*8 si*4 Lb Rb' }],
+    ['Behringer', 'Xenyx 1202', 'mixer', 34, 30, '', '#5a5d63', { au: 'mi*4 si*4 Lb Rb' }],
+    ['Yamaha', 'MG10XU', 'mixer', 24, 30, '', '#2a2a2a', { au: 'mi*4 si*3 Lb Rb' }],
+    ['Generisch', 'Audio-Interface 2 In / 2 Out', 'interface', 18, 10, 'u', '#333338', { au: 'mi*2 Lb Rb' }],
+    ['Generisch', 'Audio-Interface 4 In / 4 Out', 'interface', 24, 15, 'u', '#333338', { au: 'mi*4 Lb Rb' }],
+    ['Generisch', 'Audio-Interface 8 In / 8 Out', 'interface', 48, 20, 'u', '#333338', { au: 'mi*8 Lb Rb' }],
+    ['Generisch', 'Studiomonitore (Paar)', 'monitor', 44, 26, '', '#25262a', { au: 'xi*2' }],
+    ['Generisch', 'Kopfhörer am Mixer', 'monitor', 20, 18, '', '#25262a', { au: 'xi*2' }],
   ];
 
   const TYPE_LABEL = {
     synth: 'Synth (Desktop/Modul)', keys: 'Keyboard-Synth', drum: 'Drum Machine', groove: 'Groovebox/Sampler',
-    seq: 'Sequencer', ctrl: 'Controller', hub: 'MIDI-Hub', thru: 'Thru-Box', merge: 'MIDI-Merger', usbhub: 'USB-Host-Hub'
+    seq: 'Sequencer', ctrl: 'Controller', hub: 'MIDI-Hub', thru: 'Thru-Box', merge: 'MIDI-Merger', usbhub: 'USB-Host-Hub',
+    mixer: 'Mixer', interface: 'Audio-Interface', monitor: 'Lautsprecher/Kopfhörer'
   };
 
   const TYPE_DEFAULTS = {
@@ -521,7 +595,8 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
     seq: { c: 'sr', seq: true, nt: true, rx: false, tr: 4 },
     ctrl: { c: 'sr', seq: false, nt: true, rx: false, tr: 1 },
     hub: { c: '-', router: true }, thru: { c: '-', router: true },
-    merge: { c: '-', router: true }, usbhub: { c: '-', router: true }
+    merge: { c: '-', router: true }, usbhub: { c: '-', router: true },
+    mixer: { c: '-', audio: true }, interface: { c: '-', audio: true }, monitor: { c: '-', audio: true }
   };
 
   const PORT_TOKENS = {
@@ -531,14 +606,34 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
     at: { dir: 'thru', con: 'trs', trs: 'A', label: 'Thru' }, aot: { dir: 'out', con: 'trs', trs: 'A', label: 'Out/Thru', sw: true },
     bi: { dir: 'in', con: 'trs', trs: 'B', label: 'In' }, bo: { dir: 'out', con: 'trs', trs: 'B', label: 'Out' },
     bt: { dir: 'thru', con: 'trs', trs: 'B', label: 'Thru' }, bot: { dir: 'out', con: 'trs', trs: 'B', label: 'Out/Thru', sw: true },
-    u: { dir: 'usb', con: 'usb', label: 'USB' }, h: { dir: 'host', con: 'usb', label: 'USB-Host' }
+    u: { dir: 'usb', con: 'usb', label: 'USB' }, h: { dir: 'host', con: 'usb', label: 'USB-Host' },
+    // Audio
+    L: { dir: 'aout', con: 'j63', ch: 'L', bal: false, label: 'L' }, R: { dir: 'aout', con: 'j63', ch: 'R', bal: false, label: 'R' },
+    Lb: { dir: 'aout', con: 'j63', ch: 'L', bal: true, label: 'L' }, Rb: { dir: 'aout', con: 'j63', ch: 'R', bal: true, label: 'R' },
+    M: { dir: 'aout', con: 'j63', ch: 'M', bal: false, label: 'Out' }, Mb: { dir: 'aout', con: 'j63', ch: 'M', bal: true, label: 'Out' },
+    M35: { dir: 'aout', con: 'j35', ch: 'M', bal: false, label: 'Out' }, S35: { dir: 'aout', con: 'j35', ch: 'ST', bal: false, label: 'Out ST' }
   };
+  const AUDIO_DEFAULT = { synth: 'L R', keys: 'L R', drum: 'L R', groove: 'L R' };
   const LETTERS = 'ABCDEFGH';
 
   function parsePorts(spec) {
     const ports = [];
+    let ch = 0;
     spec.split(/\s+/).filter(Boolean).forEach(tok => {
       const [name, countStr] = tok.split('*');
+      if (name === 'mi' || name === 'si' || name === 'xi') {
+        const n = countStr ? parseInt(countStr, 10) : 1;
+        for (let k = 0; k < n; k++) {
+          if (name === 'xi') { ports.push({ id: 'x' + (k ? 'R' : 'L'), dir: 'ain', con: 'xlr', ch: k ? 'R' : 'L', bal: true, label: k ? 'In R' : 'In L' }); continue; }
+          ch++;
+          if (name === 'mi') ports.push({ id: 'c' + ch, dir: 'ain', con: 'j63', ch: 'M', bal: true, label: 'Ch' + ch, chan: ch });
+          else {
+            ports.push({ id: 'c' + ch + 'L', dir: 'ain', con: 'j63', ch: 'L', bal: false, label: 'Ch' + ch + ' L', chan: ch, stereo: true });
+            ports.push({ id: 'c' + ch + 'R', dir: 'ain', con: 'j63', ch: 'R', bal: false, label: 'Ch' + ch + ' R', chan: ch, stereo: true });
+          }
+        }
+        return;
+      }
       const base = PORT_TOKENS[name];
       if (!base) throw new Error('Unbekanntes Port-Kürzel: ' + tok);
       const n = countStr ? parseInt(countStr, 10) : 1;
@@ -557,13 +652,15 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
   const DEVICES = RAW.map(([maker, name, type, w, d, ports, color, opt]) => {
     const def = TYPE_DEFAULTS[type];
     const o = { ...def, ...opt };
+    const au = o.au !== undefined ? o.au : (AUDIO_DEFAULT[type] || '');
+    ports = (ports + ' ' + au).trim();
     const c = o.c || '-';
     return {
       id: slug(maker + ' ' + name), maker, name, type, typeLabel: TYPE_LABEL[type],
       w, d, color, ports: parsePorts(ports),
       clock: { send: c.includes('s'), recv: c.includes('r') },
       softThru: o.th === 'soft', seq: !!o.seq, notesOut: !!o.nt, rx: !!o.rx, ch: o.ch || 1,
-      tracks: o.tr || 1, keys: o.k || 0, router: !!def.router,
+      tracks: o.tr || 1, keys: o.k || 0, router: !!def.router, audioDev: !!def.audio,
       quirks: o.q || [], checked: !!o.ok, dimsChecked: !!o.md,
       menu: { ch: o.mc || null, clock: o.mk || null, thru: o.mt || null }
     };
@@ -578,12 +675,13 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
 </script>
 <script>
 /* W1R3D – Prüf-Engine
- * Schickt virtuelle MIDI-Nachrichten (Clock/Transport und Noten) durch das geplante Setup
- * und erklärt in Klartext, was ankommt, was nicht und warum.
+ * Schickt virtuelle MIDI-Nachrichten (Clock/Transport und Noten) und Audio-Signale durch das
+ * geplante Setup und erklärt in Klartext, was ankommt, was nicht und warum – plus Tipps.
  * Reine Logik ohne Browser – läuft auch in Node (Tests).
  */
 (function (root) {
   const STD_LENGTHS = [30, 50, 100, 150, 200, 300, 500, 1000];
+  const isAudio = p => p.dir === 'aout' || p.dir === 'ain';
 
   function portPos(item, dev, portId) {
     const i = dev.ports.findIndex(p => p.id === portId);
@@ -591,32 +689,51 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
     return { x: item.x + dev.w * (i + 1) / (n + 1), y: item.y };
   }
 
+  // ---------- Takt-Rollen ----------
+  const canMaster = dev => dev.clock.send;
+  const canSlave = dev => dev.clock.recv;
+  function roleOf(it, dev) {
+    let r = it.s.clock;
+    if (!r) r = it.s.clockSend ? 'master' : (dev.clock.recv ? 'slave' : 'free');
+    if (r === 'master' && !canMaster(dev)) r = canSlave(dev) ? 'slave' : 'free';
+    if (r === 'slave' && !canSlave(dev)) r = 'free';
+    return r;
+  }
+  const ROLE_LABEL = { master: 'Master', slave: 'Slave', free: 'Frei' };
+
   function defaultSettings(dev, existingItems, db) {
-    const hasMaster = existingItems.some(it => it.s.clockSend);
+    const hasMaster = existingItems.some(it => db.BY_ID[it.dev] && roleOf(it, db.BY_ID[it.dev]) === 'master');
     const s = {
-      clockSend: false,
+      clock: dev.clock.recv ? 'slave' : 'free',
       rxCh: dev.ch || 1,
       txCh: dev.notesOut ? Array.from({ length: Math.min(dev.tracks || 1, 16) }, (_, k) => k + 1) : [],
       softThru: false, portMode: {}, localOff: false, matrix: null
     };
-    // Erstes Gerät mit eigenem Sequencer und Clock-Ausgang wird automatisch Taktgeber
-    if (!hasMaster && dev.seq && dev.clock.send) s.clockSend = true;
+    if (!hasMaster && dev.seq && dev.clock.send) s.clock = 'master';
     return s;
   }
 
   function describeCon(p) {
     if (p.con === 'din') return 'DIN';
-    if (p.con === 'trs') return `TRS Typ ${p.trs}`;
+    if (p.con === 'trs') return `3,5-mm-TRS Typ ${p.trs}`;
+    if (p.con === 'j63') return `6,3-mm-Klinke${p.bal ? ', symmetrisch' : ''}`;
+    if (p.con === 'j35') return `3,5-mm-Klinke${p.ch === 'ST' ? ' Stereo' : ''}`;
+    if (p.con === 'xlr') return 'XLR/Klinke kombiniert, symmetrisch';
     return p.dir === 'host' ? 'USB-Host' : 'USB';
   }
 
   /** Darf man diese zwei Buchsen verbinden? Liefert Richtung (from/to) oder einen Grund. */
   function canConnect(a, pa, b, pb) {
     if (a.uid === b.uid) return { ok: false, reason: 'Ein Gerät kann nicht mit sich selbst verbunden werden.' };
+    if (isAudio(pa) !== isAudio(pb)) return { ok: false, reason: 'Audio und MIDI passen nicht zusammen. Audio-Ausgänge gehen in Mixer-, Interface- oder Lautsprecher-Eingänge.' };
+    if (isAudio(pa)) {
+      if (pa.dir === 'aout' && pb.dir === 'ain') return { ok: true, from: a, to: b };
+      if (pb.dir === 'aout' && pa.dir === 'ain') return { ok: true, from: b, to: a };
+      return { ok: false, reason: pa.dir === 'aout' ? 'Ausgang an Ausgang geht nicht. Ein Audio-Kabel führt vom Ausgang in einen Eingang.' : 'Eingang an Eingang geht nicht. Ein Audio-Kabel führt vom Ausgang in einen Eingang.' };
+    }
     const usbA = pa.con === 'usb', usbB = pb.con === 'usb';
     if (usbA !== usbB) return { ok: false, reason: 'USB passt nicht in eine MIDI-Buchse. Dafür brauchst du einen USB-Host-Adapter (z. B. Kenton MIDI USB Host).' };
     if (usbA) {
-      // Host-Seite wird "to", damit die Richtung eindeutig gespeichert ist
       if (pa.dir === 'host' && pb.dir === 'usb') return { ok: true, from: b, to: a };
       return { ok: true, from: a, to: b };
     }
@@ -627,40 +744,69 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
     return { ok: false, reason: 'Out an Out geht nicht. Ein Kabel führt immer von einem Out (oder Thru) zu einem In.' };
   }
 
-  function analyze(state, db) {
+  /** Standard-Kabeltyp beim Verbinden (das, was man meistens richtig nimmt) */
+  function defaultCable(pf, pt) {
+    const c = {};
+    if (isAudio(pf)) {
+      c.jack = pf.ch === 'ST' ? 'Y' : (pf.bal && pt.bal ? 'TRS' : 'TS');
+      return c;
+    }
+    if (pf.con === 'trs' || pt.con === 'trs') c.jack = 'TRS';
+    if ((pf.con === 'trs') !== (pt.con === 'trs') && pf.con !== 'usb') c.adapter = (pf.con === 'trs' ? pf : pt).trs;
+    return c;
+  }
+
+  function analyze(state, db, opts) {
+    opts = opts || {};
     const items = new Map(state.items.map(it => [it.uid, { it, dev: db.BY_ID[it.dev] }]));
     const name = uid => items.get(uid) ? items.get(uid).dev.name : '?';
     const portOf = (uid, pid) => items.get(uid).dev.ports.find(p => p.id === pid);
+    const role = uid => roleOf(items.get(uid).it, items.get(uid).dev);
     const issues = [];
     const add = (level, title, text, extra = {}) => issues.push({ level, title, text, uids: [], cables: [], ...extra });
 
     // ---------- Kabel prüfen ----------
-    const cableState = new Map(); // id -> { works, why }
-    const byPort = new Map(); // "uid|port" -> [cable]
+    const cableState = new Map();
+    const byPort = new Map();
+    const midiCables = [], audioCables = [];
     for (const c of state.cables) {
       if (!items.has(c.from.uid) || !items.has(c.to.uid)) continue;
       const pf = portOf(c.from.uid, c.from.port), pt = portOf(c.to.uid, c.to.port);
       if (!pf || !pt) continue;
       let works = true;
-      if (pf.con === 'usb') {
-        if (pf.dir === 'usb' && pt.dir === 'usb') {
-          works = false;
-          add('red', 'USB ohne Host', `${name(c.from.uid)} und ${name(c.to.uid)} sind direkt per USB verbunden. Bei USB braucht eine Seite einen „Host“ – beide Geräte sind aber nur USB-Geräte. So fließt kein MIDI.`, { uids: [c.from.uid, c.to.uid], cables: [c.id], tip: 'Lösung: einen USB-MIDI-Host-Hub dazwischen setzen oder DIN-MIDI-Kabel nehmen.' });
-        } else if (pf.dir === 'host' && pt.dir === 'host') {
-          works = false;
-          add('red', 'Host an Host', `Zwei USB-Host-Buchsen (${name(c.from.uid)}, ${name(c.to.uid)}) können nicht direkt miteinander reden.`, { uids: [c.from.uid, c.to.uid], cables: [c.id] });
-        }
-      } else if (pf.con === 'trs' && pt.con === 'trs') {
-        if (pf.trs !== pt.trs) {
-          works = false;
-          add('red', 'TRS-Typ passt nicht', `${name(c.from.uid)} nutzt TRS Typ ${pf.trs}, ${name(c.to.uid)} Typ ${pt.trs}. Ein normales Klinkenkabel verbindet hier die falschen Kontakte.`, { uids: [c.from.uid, c.to.uid], cables: [c.id], tip: `Lösung: beide Seiten mit dem passenden Adapter auf DIN umsetzen (Typ ${pf.trs} und Typ ${pt.trs}) und ein DIN-Kabel dazwischen.` });
-        }
-      } else if (pf.con === 'trs' || pt.con === 'trs') {
-        const tp = pf.con === 'trs' ? pf : pt, tu = pf.con === 'trs' ? c.from.uid : c.to.uid;
-        const adapter = c.adapter || 'A';
-        if (adapter !== tp.trs) {
-          works = false;
-          add('red', 'Falscher TRS-Adapter', `${name(tu)} braucht einen Adapter TRS Typ ${tp.trs}, eingeplant ist Typ ${adapter}. Mit falschem Adapter kommt nichts an.`, { uids: [tu], cables: [c.id], fix: { type: 'adapter', cable: c.id, value: tp.trs, label: `Adapter Typ ${tp.trs} nehmen` } });
+      if (isAudio(pf)) audioCables.push(c);
+      else {
+        midiCables.push(c);
+        const trsEnds = [pf, pt].filter(p => p.con === 'trs');
+        if (pf.con === 'usb') {
+          if (pf.dir === 'usb' && pt.dir === 'usb') {
+            works = false;
+            add('red', 'USB ohne Host', `${name(c.from.uid)} und ${name(c.to.uid)} sind direkt per USB verbunden. Bei USB braucht eine Seite einen „Host“ – beide Geräte sind aber nur USB-Geräte. So fließt kein MIDI.`, { uids: [c.from.uid, c.to.uid], cables: [c.id], tip: 'Lösung: einen USB-MIDI-Host-Hub dazwischen setzen oder DIN-MIDI-Kabel nehmen.', topic: 'usb' });
+          } else if (pf.dir === 'host' && pt.dir === 'host') {
+            works = false;
+            add('red', 'Host an Host', `Zwei USB-Host-Buchsen (${name(c.from.uid)}, ${name(c.to.uid)}) können nicht direkt miteinander reden.`, { uids: [c.from.uid, c.to.uid], cables: [c.id], topic: 'usb' });
+          }
+        } else {
+          if (trsEnds.length && c.jack === 'TS') {
+            works = false;
+            add('red', 'Mono-Klinkenkabel für MIDI', `Zwischen ${name(c.from.uid)} und ${name(c.to.uid)} ist ein TS-Kabel (Mono, 2 Kontakte) eingeplant. MIDI über Klinke braucht 3 Kontakte – also ein TRS-Kabel (Stereo).`, { uids: [c.from.uid, c.to.uid], cables: [c.id], fix: { type: 'cable', cable: c.id, key: 'jack', value: 'TRS', label: 'TRS-Kabel nehmen' }, topic: 'trs' });
+          }
+          if (trsEnds.length === 2) {
+            if (pf.trs !== pt.trs && !c.conv) {
+              works = false;
+              add('red', 'TRS-Typ passt nicht', `${name(c.from.uid)} nutzt TRS Typ ${pf.trs}, ${name(c.to.uid)} Typ ${pt.trs}. Ein normales Klinkenkabel verbindet hier die falschen Kontakte.`, { uids: [c.from.uid, c.to.uid], cables: [c.id], fix: { type: 'cable', cable: c.id, key: 'conv', value: true, label: 'A↔B-Konverter einplanen' }, tip: 'Alternativ: beide Seiten mit dem passenden Adapter auf DIN umsetzen und ein DIN-Kabel dazwischen.', topic: 'trs' });
+            } else if (pf.trs === pt.trs && c.conv) {
+              works = false;
+              add('red', 'Konverter unnötig', `Beide Seiten nutzen TRS Typ ${pf.trs}. Mit einem A↔B-Konverter dazwischen werden die Kontakte vertauscht und es kommt nichts an.`, { uids: [c.from.uid, c.to.uid], cables: [c.id], fix: { type: 'cable', cable: c.id, key: 'conv', value: false, label: 'Konverter weglassen' }, topic: 'trs' });
+            }
+          } else if (trsEnds.length === 1) {
+            const tp = trsEnds[0], tu = pf.con === 'trs' ? c.from.uid : c.to.uid;
+            const adapter = c.adapter || 'A';
+            if (adapter !== tp.trs) {
+              works = false;
+              add('red', 'Falscher TRS-Adapter', `${name(tu)} braucht einen Adapter TRS Typ ${tp.trs}, eingeplant ist Typ ${adapter}. Mit falschem Adapter kommt nichts an.`, { uids: [tu], cables: [c.id], fix: { type: 'cable', cable: c.id, key: 'adapter', value: tp.trs, label: `Adapter Typ ${tp.trs} nehmen` }, topic: 'trs' });
+            }
+          }
         }
       }
       cableState.set(c.id, { works });
@@ -671,25 +817,23 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
       }
     }
 
-    // ---------- Nachrichten verschicken ----------
+    // ---------- MIDI verschicken ----------
     const hears = new Map(state.items.map(it => [it.uid, []]));
-    const carries = new Map(); // cableId -> Set of "Clock" / "Noten Kanal x"
+    const carries = new Map();
     const loops = [];
 
     function travel(uid, portId, msg) {
-      const cables = byPort.get(uid + '|' + portId) || [];
-      for (const c of cables) {
+      for (const c of byPort.get(uid + '|' + portId) || []) {
         if (!cableState.get(c.id).works) continue;
         const isFrom = c.from.uid === uid && c.from.port === portId;
         const p = portOf(uid, portId);
-        if (!isFrom && p.con !== 'usb') continue; // MIDI fließt nur vom Out zum In
+        if (!isFrom && p.con !== 'usb') continue;
         const other = isFrom ? c.to : c.from;
         if (!carries.has(c.id)) carries.set(c.id, new Set());
-        carries.get(c.id).add(msg.kind === 'clock' ? 'clock' : 'notes');
+        carries.get(c.id).add(msg.kind);
         arrive(other.uid, other.port, { ...msg, path: [...msg.path, c.id] });
       }
     }
-
     function arrive(uid, portId, msg) {
       if (uid === msg.origin) { loops.push({ origin: msg.origin, kind: msg.kind, path: msg.path }); return; }
       if (msg.visited.includes(uid)) return;
@@ -706,43 +850,31 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
         return;
       }
       const hop = { ...next, hops: msg.hops + 1 };
-      if (inP.dir === 'in') {
-        for (const p of dev.ports) {
-          if (p.dir === 'thru' || (p.sw && it.s.portMode[p.id] === 'thru')) travel(uid, p.id, hop);
-        }
-      }
-      if (dev.softThru && it.s.softThru) {
-        for (const p of dev.ports) if (p.dir === 'out' && !(p.sw && it.s.portMode[p.id] === 'thru')) travel(uid, p.id, hop);
-      }
+      if (inP.dir === 'in') for (const p of dev.ports) if (p.dir === 'thru' || (p.sw && it.s.portMode[p.id] === 'thru')) travel(uid, p.id, hop);
+      if (dev.softThru && it.s.softThru) for (const p of dev.ports) if (p.dir === 'out' && !(p.sw && it.s.portMode[p.id] === 'thru')) travel(uid, p.id, hop);
     }
-
-    function sendPorts(uid) {
+    const sendPorts = uid => {
       const { it, dev } = items.get(uid);
       return dev.ports.filter(p => (p.dir === 'out' && !(p.sw && it.s.portMode[p.id] === 'thru')) || p.dir === 'usb' || p.dir === 'host');
-    }
+    };
 
-    const senders = state.items.filter(it => items.get(it.uid).dev.clock.send && it.s.clockSend).map(it => it.uid);
+    const masters = state.items.filter(it => !items.get(it.uid).dev.router && !items.get(it.uid).dev.audioDev && role(it.uid) === 'master').map(it => it.uid);
     for (const it of state.items) {
       const dev = items.get(it.uid).dev;
-      if (dev.router) continue;
-      if (dev.clock.send && it.s.clockSend) {
-        for (const p of sendPorts(it.uid)) travel(it.uid, p.id, { kind: 'clock', origin: it.uid, ch: null, path: [], hops: 0, visited: [it.uid] });
-      }
-      if (dev.notesOut && it.s.txCh.length) {
-        for (const p of sendPorts(it.uid)) travel(it.uid, p.id, { kind: 'notes', origin: it.uid, ch: it.s.txCh, path: [], hops: 0, visited: [it.uid] });
-      }
+      if (dev.router || dev.audioDev) continue;
+      if (role(it.uid) === 'master') for (const p of sendPorts(it.uid)) travel(it.uid, p.id, { kind: 'clock', origin: it.uid, ch: null, path: [], hops: 0, visited: [it.uid] });
+      if (dev.notesOut && it.s.txCh.length) for (const p of sendPorts(it.uid)) travel(it.uid, p.id, { kind: 'notes', origin: it.uid, ch: it.s.txCh, path: [], hops: 0, visited: [it.uid] });
     }
 
     const clockFrom = uid => [...new Set(hears.get(uid).filter(h => h.kind === 'clock').map(h => h.origin))];
     const notesHeard = uid => hears.get(uid).filter(h => h.kind === 'notes');
     const hasKind = (uid, kind) => {
       const { it, dev } = items.get(uid);
-      if (kind === 'clock' && dev.clock.send && it.s.clockSend) return true;
+      if (kind === 'clock' && role(uid) === 'master') return true;
       if (kind === 'notes' && dev.notesOut && it.s.txCh.length) return true;
       return hears.get(uid).some(h => h.kind === kind);
     };
 
-    // ---------- Erklären, warum etwas nicht ankommt ----------
     function explain(uid, kind) {
       const what = kind === 'clock' ? 'die Clock' : 'Noten';
       const { dev } = items.get(uid);
@@ -758,7 +890,7 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
         const U = items.get(up);
         if (!cableState.get(c.id).works) return { text: `Das Kabel von ${U.dev.name} zu ${dev.name} funktioniert so nicht (siehe Kabel-Fehler).` };
         if (!hasKind(up, kind)) continue;
-        const isOrigin = (kind === 'clock' && U.dev.clock.send && U.it.s.clockSend) || (kind === 'notes' && U.dev.notesOut && U.it.s.txCh.length);
+        const isOrigin = (kind === 'clock' && role(up) === 'master') || (kind === 'notes' && U.dev.notesOut && U.it.s.txCh.length);
         if (U.dev.router && U.dev.type === 'hub') {
           const ins = [...new Set(hears.get(up).filter(h => h.kind === kind).map(h => h.via))];
           return { text: `Im ${U.dev.name} ist der Weg von ${ins.map(i => portOf(up, i).label).join(', ')} nach ${upPort.label} nicht freigeschaltet.`, fix: { type: 'matrix', uid: up, ins, out: upPort.id, label: 'Weg im Hub freischalten' } };
@@ -767,7 +899,7 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
           return { text: `${dev.name} hängt an der Thru-Buchse von ${U.dev.name}. Thru reicht nur weiter, was dort ankommt. Die eigenen Signale von ${U.dev.name} kommen aus dem Out.`, tip: `Kabel an ${U.dev.name} vom Thru in den Out umstecken.` };
         }
         if (upPort.sw && U.it.s.portMode[upPort.id] !== 'thru' && !isOrigin) {
-          return { text: `Die Buchse „${upPort.label}“ am ${U.dev.name} steht auf Out und reicht nichts weiter.`, fix: { type: 'set', uid: up, key: 'portMode', port: upPort.id, value: 'thru', label: `Buchse auf Thru stellen` } };
+          return { text: `Die Buchse „${upPort.label}“ am ${U.dev.name} steht auf Out und reicht nichts weiter.`, fix: { type: 'set', uid: up, key: 'portMode', port: upPort.id, value: 'thru', label: 'Buchse auf Thru stellen' } };
         }
         if (upPort.dir === 'out' && !isOrigin) {
           if (U.dev.softThru && !U.it.s.softThru) return { text: `${dev.name} hängt am Out von ${U.dev.name}. Der Out reicht erst weiter, wenn dort Soft-Thru an ist.`, fix: { type: 'set', uid: up, key: 'softThru', value: true, label: `Soft-Thru an ${U.dev.name} einschalten` } };
@@ -781,31 +913,32 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
       return { text: `Das Gerät davor (${[...new Set(ups)].join(', ')}) bekommt selbst keine ${kind === 'clock' ? 'Clock' : 'Noten'}. Prüf zuerst dort.` };
     }
 
-    // ---------- Regeln ----------
+    // ---------- MIDI-Regeln ----------
     const seqDevices = state.items.filter(it => items.get(it.uid).dev.seq);
-    if (!senders.length && seqDevices.length >= 2) {
-      add('yellow', 'Kein Taktgeber', `Du hast ${seqDevices.length} Geräte mit eigenem Sequencer, aber keins sendet Clock. Sie laufen nicht synchron.`, { uids: seqDevices.map(i => i.uid), tip: 'Wähle oben einen Taktgeber.' });
+    if (!masters.length && seqDevices.length >= 2) {
+      add('yellow', 'Kein Master', `Du hast ${seqDevices.length} Geräte mit eigenem Sequencer, aber keins ist Master. Sie laufen nicht synchron.`, { uids: seqDevices.map(i => i.uid), tip: 'Wähle oben einen Master oder nutz „Master testen“.', topic: 'clock' });
     }
-
+    if (masters.length > 1) {
+      add('red', 'Mehrere Master', `${masters.map(name).join(' und ')} sind alle als Master eingestellt. Es darf nur einen Taktgeber geben.`, { uids: masters, topic: 'clock', tip: 'Bei allen außer einem Gerät die Rolle auf Slave oder Frei stellen.' });
+    }
     for (const it of state.items) {
       const { dev } = items.get(it.uid);
-      if (dev.router) continue;
+      if (dev.router || dev.audioDev) continue;
+      const r = role(it.uid);
       const from = clockFrom(it.uid);
-      const isSender = dev.clock.send && it.s.clockSend;
-      if (isSender && from.length) {
-        add('red', 'Zwei Taktgeber', `${dev.name} sendet selbst Clock und bekommt gleichzeitig Clock von ${from.map(name).join(', ')}. Das Tempo springt oder es stolpert.`, { uids: [it.uid, ...from], fix: { type: 'set', uid: it.uid, key: 'clockSend', value: false, label: `Clock-Senden an ${dev.name} aus` } });
-      } else if (from.length > 1) {
-        add('red', 'Clock von mehreren Seiten', `${dev.name} bekommt Clock von ${from.map(name).join(' und ')} gleichzeitig.`, { uids: [it.uid, ...from], tip: 'Nur ein Gerät darf Clock senden. Bei den anderen „Clock senden“ ausschalten.' });
+      if (r === 'master' && from.length) {
+        add('red', 'Master bekommt fremde Clock', `${dev.name} ist Master, bekommt aber zusätzlich Clock von ${from.map(name).join(', ')}. Wenn dort „Clock empfangen“ an ist, springt das Tempo.`, { uids: [it.uid, ...from], topic: 'clock', tip: `Am ${dev.name} „Clock empfangen“ ausschalten oder die andere Clock nicht dorthin leiten.` });
+      } else if (r === 'slave' && from.length > 1) {
+        add('red', 'Clock von mehreren Seiten', `${dev.name} bekommt Clock von ${from.map(name).join(' und ')} gleichzeitig.`, { uids: [it.uid, ...from], topic: 'clock' });
       }
-      if (dev.seq && !isSender && senders.length) {
-        if (!dev.clock.recv) {
-          add('info', 'Kein MIDI-Clock-Eingang', `${dev.name} kann laut Datenbank keine MIDI-Clock empfangen. Es läuft im eigenen Tempo (oder über eine Sync-Buchse).`, { uids: [it.uid] });
-        } else if (!from.length) {
-          const e = explain(it.uid, 'clock');
-          add('red', 'Keine Clock', `${dev.name} bekommt keine Clock und keinen Start/Stop – der Sequencer läuft nicht mit. ${e.text}`, { uids: [it.uid], fix: e.fix, tip: e.tip });
-        }
+      if (r === 'slave' && masters.length && !from.length && (dev.seq || dev.notesOut)) {
+        const e = explain(it.uid, 'clock');
+        add('red', 'Keine Clock', `${dev.name} soll dem Takt folgen (Slave), bekommt aber keine Clock und keinen Start/Stop. ${e.text}`, { uids: [it.uid], fix: e.fix, tip: e.tip, topic: 'clock' });
       }
-      // Noten für Klangerzeuger ohne eigenen Sequencer
+      if (r === 'free' && dev.seq && masters.length) {
+        if (!dev.clock.recv) add('info', 'Kein MIDI-Clock-Eingang', `${dev.name} kann laut Datenbank keine MIDI-Clock empfangen. Es läuft im eigenen Tempo (oder über eine Sync-Buchse).`, { uids: [it.uid] });
+        else add('info', 'Läuft frei', `${dev.name} ist auf „Frei“ gestellt und läuft im eigenen Tempo – nicht synchron zu ${masters.map(name).join(', ')}.`, { uids: [it.uid], fix: { type: 'set', uid: it.uid, key: 'clock', value: 'slave', label: 'Als Slave mitlaufen lassen' } });
+      }
       if (dev.rx && !dev.seq && !dev.keys) {
         const nh = notesHeard(it.uid);
         const chans = [...new Set(nh.flatMap(h => h.ch))].sort((a, b) => a - b);
@@ -813,17 +946,16 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
           const srcs = [...new Set(nh.filter(h => h.ch.includes(it.s.rxCh)).map(h => h.origin))];
           add('green', 'Noten kommen an', `${dev.name} spielt Noten von ${srcs.map(name).join(', ')} auf Kanal ${it.s.rxCh}.`, { uids: [it.uid] });
         } else if (chans.length) {
-          add('yellow', 'Falscher Kanal', `${dev.name} hört auf Kanal ${it.s.rxCh}, ankommen tun aber Kanal ${chans.join(', ')}.`, { uids: [it.uid], fix: { type: 'set', uid: it.uid, key: 'rxCh', value: chans[0], label: `Empfangskanal auf ${chans[0]} stellen` } });
+          add('yellow', 'Falscher Kanal', `${dev.name} hört auf Kanal ${it.s.rxCh}, ankommen tun aber Kanal ${chans.join(', ')}.`, { uids: [it.uid], fix: { type: 'set', uid: it.uid, key: 'rxCh', value: chans[0], label: `Empfangskanal auf ${chans[0]} stellen` }, topic: 'channel' });
         } else {
           const e = explain(it.uid, 'notes');
-          add('yellow', 'Keine Noten', `${dev.name} bekommt keine Noten und bleibt stumm. ${e.text}`, { uids: [it.uid], fix: e.fix, tip: e.tip });
+          add('yellow', 'Keine Noten', `${dev.name} bekommt keine Noten und bleibt stumm. ${e.text}`, { uids: [it.uid], fix: e.fix, tip: e.tip, topic: 'channel' });
         }
       }
       const deep = hears.get(it.uid).find(h => h.hops >= 3);
-      if (deep) add('yellow', 'Lange Thru-Kette', `Zu ${dev.name} gehen die Signale durch ${deep.hops} Geräte hintereinander. Das Timing kann wackeln.`, { uids: [it.uid], tip: 'Stabiler: Thru-Box oder MIDI-Hub, damit jedes Gerät sein eigenes Kabel bekommt.' });
+      if (deep) add('yellow', 'Lange Thru-Kette', `Zu ${dev.name} gehen die Signale durch ${deep.hops} Geräte hintereinander. Das Timing kann wackeln.`, { uids: [it.uid], tip: 'Stabiler: Thru-Box oder MIDI-Hub, damit jedes Gerät sein eigenes Kabel bekommt.', topic: 'thru' });
     }
 
-    // Kanal-Konflikte: zwei Klangerzeuger spielen dieselben Noten
     const listeners = new Map();
     for (const it of state.items) {
       const { dev } = items.get(it.uid);
@@ -836,94 +968,217 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
     }
     for (const [k, set] of listeners) if (set.size > 1) {
       const [origin, ch] = k.split('|');
-      add('yellow', 'Gleicher Kanal', `${[...set].map(name).join(' und ')} hören beide auf Kanal ${ch} von ${name(origin)} und spielen dieselben Noten. Gewollt (Layer)? Sonst einen Kanal ändern.`, { uids: [...set] });
+      add('yellow', 'Gleicher Kanal', `${[...set].map(name).join(' und ')} hören beide auf Kanal ${ch} von ${name(origin)} und spielen dieselben Noten. Gewollt (Layer)? Sonst einen Kanal ändern.`, { uids: [...set], topic: 'channel' });
     }
 
-    // Schleifen
     const loopSeen = new Set();
     for (const l of loops) {
       if (loopSeen.has(l.origin)) continue;
       loopSeen.add(l.origin);
       const { it, dev } = items.get(l.origin);
       const extra = dev.keys && l.kind === 'notes' ? ' Bei Keyboards hilft oft: Local Control aus.' : '';
-      add('red', 'MIDI-Schleife', `Was ${dev.name} sendet, kommt über ${l.path.length} Kabel wieder bei ihm an. Das gibt doppelte Noten, hängende Töne oder Tempo-Chaos.${extra}`, { uids: [l.origin], cables: l.path, fix: dev.keys ? { type: 'set', uid: it.uid, key: 'localOff', value: true, label: 'Local Control aus' } : undefined, tip: 'Sonst: Soft-Thru am Sequencer aus oder ein Kabel der Runde entfernen.' });
+      add('red', 'MIDI-Schleife', `Was ${dev.name} sendet, kommt über ${l.path.length} Kabel wieder bei ihm an. Das gibt doppelte Noten, hängende Töne oder Tempo-Chaos.${extra}`, { uids: [l.origin], cables: l.path, fix: dev.keys ? { type: 'set', uid: it.uid, key: 'localOff', value: true, label: 'Local Control aus' } : undefined, tip: 'Sonst: Soft-Thru am Sequencer aus oder ein Kabel der Runde entfernen.', topic: 'loop' });
     }
 
-    // Grüne Zusammenfassung Clock
-    for (const s of senders) {
-      const reached = state.items.filter(it => clockFrom(it.uid).includes(s) && !items.get(it.uid).dev.router).map(it => it.uid);
-      if (reached.length) add('green', 'Clock kommt an', `Takt und Start/Stop von ${name(s)} erreichen: ${reached.map(name).join(', ')}.`, { uids: [s, ...reached] });
+    for (const s of masters) {
+      const reached = state.items.filter(it => clockFrom(it.uid).includes(s) && !items.get(it.uid).dev.router && role(it.uid) === 'slave').map(it => it.uid);
+      if (reached.length) add('green', 'Clock kommt an', `Takt und Start/Stop von ${name(s)} (Master) erreichen: ${reached.map(name).join(', ')}.`, { uids: [s, ...reached] });
     }
+
+    const audio = analyzeAudio(state, items, audioCables, byPort, portOf, name, add);
+    tips(state, items, midiCables, portOf, add, hears);
 
     for (const it of state.items) {
-      const connected = state.cables.some(c => c.from.uid === it.uid || c.to.uid === it.uid);
-      if (!connected) add('info', 'Nicht verkabelt', `${name(it.uid)} hat noch kein MIDI-Kabel.`, { uids: [it.uid] });
       const { dev } = items.get(it.uid);
-      if (!dev.checked) add('info', 'Daten ungeprüft', `Die Anschlüsse von ${dev.name} sind noch nicht mit dem Handbuch abgeglichen.`, { uids: [it.uid], quiet: true });
+      const connected = state.cables.some(c => c.from.uid === it.uid || c.to.uid === it.uid);
+      if (!connected) add('info', 'Nicht verkabelt', `${name(it.uid)} hat noch kein Kabel.`, { uids: [it.uid] });
+      if (!dev.checked && !dev.audioDev) add('info', 'Daten ungeprüft', `Die Anschlüsse von ${dev.name} sind noch nicht mit dem Handbuch abgeglichen.`, { uids: [it.uid], quiet: true });
     }
 
-    const order = { red: 0, yellow: 1, info: 2, green: 3 };
+    const res = { hears, audible: audio.audible, cableList: cableList(state, db, items), sheets: sheets(state, db, items, hears, role), masters };
+    if (!opts.noCompare) {
+      res.masterCompare = compareMasters(state, db);
+      const cur = res.masterCompare.find(m => masters.length === 1 && m.uid === masters[0]);
+      const best = res.masterCompare[0];
+      if (best && cur && best.uid !== cur.uid && best.red < cur.red) {
+        add('tip', 'Besserer Master möglich', `Mit ${best.name} als Master hättest du ${cur.red - best.red} Fehler weniger (${best.red} statt ${cur.red}).`, { uids: [best.uid], fix: { type: 'master', uid: best.uid, label: `${best.name} als Master nehmen` }, topic: 'clock' });
+      }
+    }
+    const order = { red: 0, yellow: 1, tip: 2, info: 3, green: 4 };
     issues.sort((a, b) => order[a.level] - order[b.level]);
-
-    // Pro Kabel: was fließt
     const carry = {};
     for (const [id, set] of carries) carry[id] = [...set];
-
-    return { issues, hears, carry, cableList: cableList(state, db, items), sheets: sheets(state, db, items, hears, senders), senders };
+    for (const c of audioCables) carry[c.id] = ['audio'];
+    res.issues = issues; res.carry = carry;
+    return res;
   }
 
-  function cableKind(pf, pt, adapter) {
-    if (pf.con === 'usb') return { key: 'usb', label: 'USB-Kabel (Stecker je nach Gerät: USB-A/-B/-C)' };
-    if (pf.con === 'din' && pt.con === 'din') return { key: 'din', label: 'MIDI-Kabel 5-pol DIN' };
-    if (pf.con === 'trs' && pt.con === 'trs') return { key: 'trs', label: '3,5-mm-Klinkenkabel Stereo (TRS)' };
-    return { key: 'din', label: 'MIDI-Kabel 5-pol DIN', adapter: adapter || 'A' };
+  // ---------- Audio-Prüfung ----------
+  function analyzeAudio(state, items, audioCables, byPort, portOf, name, add) {
+    const sinks = state.items.filter(it => items.get(it.uid).dev.type === 'monitor').map(it => it.uid);
+    const busses = state.items.filter(it => ['mixer', 'interface'].includes(items.get(it.uid).dev.type)).map(it => it.uid);
+    const outEdges = new Map();
+    for (const c of audioCables) {
+      if (!outEdges.has(c.from.uid)) outEdges.set(c.from.uid, []);
+      outEdges.get(c.from.uid).push(c);
+      const pf = portOf(c.from.uid, c.from.port), pt = portOf(c.to.uid, c.to.port);
+      const jack = c.jack || 'TS';
+      const F = name(c.from.uid), T = name(c.to.uid);
+      if (pf.ch === 'ST') {
+        const n = (byPort.get(c.from.uid + '|' + c.from.port) || []).length;
+        if (jack !== 'Y') add('yellow', 'Nur ein Kanal', `${F} hat einen Stereo-Ausgang (3,5 mm). Mit einem normalen Kabel in einen Mono-Eingang kommt nur der linke Kanal an.`, { uids: [c.from.uid], cables: [c.id], fix: { type: 'cable', cable: c.id, key: 'jack', value: 'Y', label: 'Y-Kabel nehmen' }, topic: 'audio' });
+        else if (n === 1) add('tip', 'Y-Kabel: zweites Ende frei', `Das Y-Kabel von ${F} hat zwei Stecker (links und rechts). Leg den zweiten Stecker auf einen weiteren Eingang am ${T}, sonst hörst du nur links.`, { uids: [c.from.uid], cables: [c.id], topic: 'audio' });
+      } else if (pf.bal && pt.bal && jack === 'TS') {
+        add('yellow', 'Unsymmetrisch verkabelt', `${F} → ${T}: Beide Seiten sind symmetrisch, das TS-Kabel macht die Verbindung aber unsymmetrisch. Geht, fängt auf langen Wegen aber Brummen und Rauschen ein.`, { uids: [c.from.uid, c.to.uid], cables: [c.id], fix: { type: 'cable', cable: c.id, key: 'jack', value: 'TRS', label: 'TRS-Kabel (symmetrisch) nehmen' }, topic: 'balanced' });
+      } else if (!pf.bal && jack === 'TRS') {
+        add('info', 'TRS am unsymmetrischen Ausgang', `${F} hat einen unsymmetrischen Ausgang. Das TRS-Kabel funktioniert, bringt hier aber keinen Vorteil.`, { uids: [c.from.uid], cables: [c.id], topic: 'balanced' });
+      }
+      if ((pf.ch === 'L' || pf.ch === 'R') && pt.stereo && pt.ch !== pf.ch) {
+        add('yellow', 'Links und rechts vertauscht', `${F} ${pf.label} steckt im ${pt.ch === 'L' ? 'linken' : 'rechten'} Eingang von ${T}. Das Stereobild ist dadurch gespiegelt.`, { uids: [c.from.uid, c.to.uid], cables: [c.id], topic: 'audio' });
+      }
+    }
+    for (const it of state.items) {
+      const { dev } = items.get(it.uid);
+      const L = dev.ports.find(p => p.dir === 'aout' && p.ch === 'L'), R = dev.ports.find(p => p.dir === 'aout' && p.ch === 'R');
+      if (!L || !R || dev.type === 'monitor') continue;
+      const hasL = (byPort.get(it.uid + '|' + L.id) || []).length, hasR = (byPort.get(it.uid + '|' + R.id) || []).length;
+      if (hasL && !hasR) add('tip', 'Nur links verkabelt', `${dev.name} hat Stereo-Ausgänge, verkabelt ist nur links. Das ist dann Mono – für Effekte wie Stereo-Delay oder Chorus auch rechts anschließen.`, { uids: [it.uid], topic: 'audio' });
+      if (hasR && !hasL) add('yellow', 'Nur rechts verkabelt', `Bei ${dev.name} ist nur der rechte Ausgang verkabelt. Viele Geräte geben mono nur über links (L/Mono) aus.`, { uids: [it.uid], topic: 'audio' });
+      const cL = (byPort.get(it.uid + '|' + L.id) || [])[0], cR = (byPort.get(it.uid + '|' + R.id) || [])[0];
+      if (cL && cR) {
+        const pL = portOf(cL.to.uid, cL.to.port), pR = portOf(cR.to.uid, cR.to.port);
+        if (cL.to.uid === cR.to.uid && pL.chan && pR.chan && !pL.stereo && !pR.stereo && Math.abs(pL.chan - pR.chan) !== 1) add('tip', 'Stereo-Paar auseinander', `${dev.name} L und R liegen auf Kanal ${pL.chan} und ${pR.chan}. Nebeneinander (und hart links/rechts gepannt) ist es übersichtlicher.`, { uids: [it.uid], topic: 'audio' });
+        if (cL.to.uid === cR.to.uid && !pL.stereo && items.get(cL.to.uid).dev.ports.some(p => p.stereo && !(byPort.get(cL.to.uid + '|' + p.id) || []).length)) add('tip', 'Stereo-Kanal frei', `${dev.name} belegt zwei Mono-Kanäle, obwohl am ${items.get(cL.to.uid).dev.name} noch ein Stereo-Kanal frei ist. Mono-Kanäle lieber für Mono-Geräte freihalten.`, { uids: [it.uid], topic: 'audio' });
+      }
+    }
+    const reach = (uid, seen = new Set()) => {
+      if (seen.has(uid)) return false; seen.add(uid);
+      const t = items.get(uid).dev.type;
+      if (t === 'monitor') return true;
+      if ((t === 'mixer' || t === 'interface') && !sinks.length) return true;
+      return (outEdges.get(uid) || []).some(c => reach(c.to.uid, seen));
+    };
+    const audible = {};
+    const soundMakers = state.items.filter(it => !items.get(it.uid).dev.audioDev && items.get(it.uid).dev.ports.some(p => p.dir === 'aout'));
+    for (const it of soundMakers) audible[it.uid] = reach(it.uid);
+    if (busses.length || sinks.length) {
+      const silent = soundMakers.filter(it => !audible[it.uid]);
+      if (silent.length) add('yellow', 'Nicht zu hören', `${silent.map(it => items.get(it.uid).dev.name).join(', ')} ${silent.length > 1 ? 'sind' : 'ist'} nicht mit Mixer/Interface${sinks.length ? ' und Lautsprechern' : ''} verbunden.`, { uids: silent.map(it => it.uid), topic: 'audio' });
+      else if (soundMakers.length) add('green', 'Alles zu hören', `Alle ${soundMakers.length} Klangerzeuger kommen am ${sinks.length ? 'Lautsprecher' : 'Mixer/Interface'} an.`, { uids: soundMakers.map(it => it.uid) });
+      if (sinks.length) for (const b of busses) if (!(outEdges.get(b) || []).length) add('yellow', 'Mixer ohne Ausgang', `${name(b)} ist nicht mit den Lautsprechern verbunden.`, { uids: [b], topic: 'audio' });
+    } else if (soundMakers.length >= 2) {
+      add('tip', 'Kein Mixer', `Du hast ${soundMakers.length} Klangerzeuger, aber noch keinen Mixer und kein Audio-Interface. Ohne hörst du immer nur ein Gerät gleichzeitig.`, { uids: soundMakers.map(it => it.uid), topic: 'audio' });
+    }
+    return { audible };
   }
 
+  // ---------- Tipps ----------
+  function tips(state, items, midiCables, portOf, add, hears) {
+    const players = state.items.filter(it => { const d = items.get(it.uid).dev; return !d.router && !d.audioDev; });
+    const hasRouter = state.items.some(it => ['hub', 'thru'].includes(items.get(it.uid).dev.type));
+    const chained = players.filter(it => hears.get(it.uid).some(h => h.hops >= 1));
+    if (!hasRouter && players.length >= 4 && chained.length >= 2) {
+      add('tip', 'MIDI-Hub lohnt sich', `${players.length} Geräte hängen hintereinander. Mit einer Thru-Box oder einem MIDI-Hub bekommt jedes Gerät sein eigenes Kabel – stabiler und leichter zu durchschauen.`, { uids: chained.map(it => it.uid), topic: 'thru' });
+    }
+    for (const c of midiCables) {
+      const pf = portOf(c.from.uid, c.from.port), pt = portOf(c.to.uid, c.to.port);
+      const F = items.get(c.from.uid), T = items.get(c.to.uid);
+      const a = portPos(F.it, F.dev, c.from.port), b = portPos(T.it, T.dev, c.to.port);
+      if (Math.hypot(a.x - b.x, a.y - b.y) > 220) add('tip', 'Langes Kabel', `Zwischen ${F.dev.name} und ${T.dev.name} braucht es über 3 m Kabel. Rück die Geräte näher zusammen, dann reichen kürzere Kabel.`, { uids: [c.from.uid, c.to.uid], cables: [c.id] });
+    }
+  }
+
+  // ---------- Master testen ----------
+  function compareMasters(state, db) {
+    const cands = state.items.filter(it => { const d = db.BY_ID[it.dev]; return d && !d.router && !d.audioDev && d.clock.send; });
+    const out = [];
+    for (const cand of cands) {
+      const s2 = JSON.parse(JSON.stringify(state));
+      for (const it of s2.items) {
+        const d = db.BY_ID[it.dev]; if (!d || d.router || d.audioDev) continue;
+        it.s.clock = it.uid === cand.uid ? 'master' : (d.clock.recv ? 'slave' : 'free');
+        delete it.s.clockSend;
+      }
+      const r = analyze(s2, db, { noCompare: true });
+      out.push({
+        uid: cand.uid, name: db.BY_ID[cand.dev].name,
+        red: r.issues.filter(i => i.level === 'red').length,
+        yellow: r.issues.filter(i => i.level === 'yellow').length,
+        synced: s2.items.filter(it => r.hears.get(it.uid).some(h => h.kind === 'clock' && h.origin === cand.uid)).length
+      });
+    }
+    out.sort((a, b) => a.red - b.red || b.synced - a.synced || a.yellow - b.yellow);
+    return out;
+  }
+
+  // ---------- Kabelliste ----------
+  function cableKind(pf, pt, c) {
+    if (isAudio(pf)) {
+      const size = p => p.con === 'j35' ? '3,5 mm' : '6,3 mm';
+      const sizes = size(pf) === size(pt) ? size(pf) : `${size(pf)} → ${size(pt)}`;
+      if (c.jack === 'Y') return { label: `Y-Kabel ${size(pf)} Stereo → 2 × 6,3 mm Mono`, y: true };
+      return { label: `Klinkenkabel ${sizes}, ${c.jack === 'TRS' ? 'TRS (symmetrisch)' : 'TS (Mono, unsymmetrisch)'}` };
+    }
+    if (pf.con === 'usb') return { label: 'USB-Kabel (Stecker je nach Gerät: USB-A/-B/-C)' };
+    if (pf.con === 'din' && pt.con === 'din') return { label: 'MIDI-Kabel 5-pol DIN' };
+    if (pf.con === 'trs' && pt.con === 'trs') return { label: c.jack === 'TS' ? '3,5-mm-Klinkenkabel Mono (TS) – ungeeignet für MIDI' : '3,5-mm-Klinkenkabel Stereo (TRS)', conv: !!c.conv };
+    return { label: 'MIDI-Kabel 5-pol DIN', adapter: c.adapter || 'A' };
+  }
   function cableList(state, db, items) {
     const rows = new Map();
-    const adapters = { A: 0, B: 0 };
+    const extra = { A: 0, B: 0, conv: 0 };
+    const ySeen = new Set();
     for (const c of state.cables) {
       const F = items.get(c.from.uid), T = items.get(c.to.uid);
       if (!F || !T) continue;
       const pf = F.dev.ports.find(p => p.id === c.from.port), pt = T.dev.ports.find(p => p.id === c.to.port);
       if (!pf || !pt) continue;
-      const kind = cableKind(pf, pt, c.adapter);
-      if (kind.adapter) adapters[kind.adapter]++;
+      const kind = cableKind(pf, pt, c);
+      if (kind.y) { const k = c.from.uid + '|' + c.from.port; if (ySeen.has(k)) continue; ySeen.add(k); }
+      if (kind.adapter) extra[kind.adapter]++;
+      if (kind.conv) extra.conv++;
       const a = portPos(F.it, F.dev, c.from.port), b = portPos(T.it, T.dev, c.to.port);
       const dist = Math.hypot(a.x - b.x, a.y - b.y) * 1.25 + 20;
       const len = STD_LENGTHS.find(l => l >= dist) || 1000;
       const k = kind.label + '|' + len;
-      rows.set(k, { label: kind.label, len, n: (rows.get(k)?.n || 0) + 1 });
+      rows.set(k, { label: kind.label, len, n: (rows.get(k)?.n || 0) + 1, audio: isAudio(pf) });
     }
-    const list = [...rows.values()].sort((a, b) => a.label.localeCompare(b.label) || a.len - b.len);
-    if (adapters.A) list.push({ label: 'Adapter 3,5-mm-TRS Typ A auf DIN-Buchse', len: null, n: adapters.A });
-    if (adapters.B) list.push({ label: 'Adapter 3,5-mm-TRS Typ B auf DIN-Buchse', len: null, n: adapters.B });
+    const list = [...rows.values()].sort((a, b) => a.audio - b.audio || a.label.localeCompare(b.label) || a.len - b.len);
+    if (extra.A) list.push({ label: 'Adapter 3,5-mm-TRS Typ A auf DIN-Buchse', len: null, n: extra.A });
+    if (extra.B) list.push({ label: 'Adapter 3,5-mm-TRS Typ B auf DIN-Buchse', len: null, n: extra.B });
+    if (extra.conv) list.push({ label: 'TRS-MIDI-Konverter Typ A ↔ Typ B', len: null, n: extra.conv });
     return list;
   }
 
-  function sheets(state, db, items, hears, senders) {
+  // ---------- Einstellzettel ----------
+  function sheets(state, db, items, hears, role) {
     const out = [];
     for (const it of state.items) {
       const { dev } = items.get(it.uid);
       const lines = [];
       const gen = 'Global-/System-Menü › MIDI (Handbuch prüfen)';
-      if (dev.router) {
+      if (dev.audioDev) {
+        for (const p of dev.ports.filter(p => p.dir === 'ain')) {
+          const c = state.cables.find(c => c.to.uid === it.uid && c.to.port === p.id);
+          if (c && items.get(c.from.uid)) lines.push({ k: p.label, v: items.get(c.from.uid).dev.name });
+        }
+        if (!lines.length) lines.push({ k: 'Hinweis', v: 'Noch nichts angeschlossen.' });
+      } else if (dev.router) {
         if (dev.type === 'hub') {
-          const ins = dev.ports.filter(p => p.dir === 'in' || p.dir === 'host');
-          for (const p of ins) {
+          for (const p of dev.ports.filter(p => p.dir === 'in' || p.dir === 'host')) {
             const outs = it.s.matrix && it.s.matrix[p.id] ? it.s.matrix[p.id] : dev.ports.filter(q => q.id !== p.id && (q.dir === 'out' || q.dir === 'host')).map(q => q.id);
-            const used = (state.cables.some(c => (c.to.uid === it.uid && c.to.port === p.id) || (c.from.uid === it.uid && c.from.port === p.id)));
+            const used = state.cables.some(c => (c.to.uid === it.uid && c.to.port === p.id) || (c.from.uid === it.uid && c.from.port === p.id));
             if (used) lines.push({ k: `Routing ${p.label}`, v: outs.length ? '→ ' + outs.map(o => dev.ports.find(q => q.id === o).label).join(', ') : 'nirgendwohin' });
           }
         }
         lines.push({ k: 'Hinweis', v: dev.type === 'hub' ? 'Routing wird am Hub selbst bzw. in seiner Editor-Software eingestellt.' : 'Keine Einstellungen nötig.' });
       } else {
-        const isSender = dev.clock.send && it.s.clockSend;
+        const r = role(it.uid);
         const getsClock = hears.get(it.uid).some(h => h.kind === 'clock');
-        if (isSender) lines.push({ k: 'Rolle', v: 'Taktgeber (Master)' });
-        else if (getsClock) lines.push({ k: 'Rolle', v: 'folgt dem Takt (Slave)' });
-        if (dev.clock.send) lines.push({ k: 'Clock senden', v: isSender ? 'AN' : 'AUS', m: dev.menu.clock || gen });
-        if (dev.clock.recv && getsClock) lines.push({ k: 'Clock + Start/Stop empfangen', v: 'AN', m: dev.menu.clock || gen });
+        if (dev.clock.send || dev.clock.recv) lines.push({ k: 'Rolle', v: r === 'master' ? 'MASTER (Taktgeber)' : r === 'slave' ? 'SLAVE (folgt dem Takt)' : 'FREI (eigenes Tempo)' });
+        if (dev.clock.send) lines.push({ k: 'Clock senden', v: r === 'master' ? 'AN' : 'AUS', m: dev.menu.clock || gen });
+        if (dev.clock.recv) lines.push({ k: 'Clock + Start/Stop empfangen', v: r === 'slave' ? 'AN (Sync: extern/MIDI)' : 'AUS (intern)', m: dev.menu.clock || gen });
+        if (r === 'slave' && !getsClock && (dev.seq || dev.notesOut)) lines.push({ k: 'Achtung', v: 'Bekommt im Plan noch keine Clock – siehe Prüfung.' });
         if (dev.rx) lines.push({ k: 'Empfangskanal', v: String(it.s.rxCh), m: dev.menu.ch || gen });
         if (dev.notesOut && it.s.txCh.length) lines.push({ k: 'Sendet auf Kanal', v: it.s.txCh.join(', '), m: dev.menu.ch || gen });
         if (dev.softThru) lines.push({ k: 'Soft-Thru', v: it.s.softThru ? 'AN' : 'AUS', m: dev.menu.thru || gen });
@@ -936,9 +1191,266 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
     return out;
   }
 
-  const api = { analyze, canConnect, defaultSettings, portPos, describeCon };
+  // Kurze Erklärungen für den Einsteiger-Modus
+  const GLOSSARY = {
+    clock: 'MIDI-Clock ist der gemeinsame Takt. Ein Gerät gibt ihn vor (Master), die anderen folgen (Slave). Mit der Clock kommen auch Start und Stop. „Frei“ heißt: das Gerät ignoriert den Takt.',
+    channel: 'MIDI hat 16 Kanäle – wie Funkkanäle. Ein Synth spielt nur die Noten auf dem Kanal, auf den er eingestellt ist.',
+    thru: 'Thru gibt genau das weiter, was am In ankommt. Out sendet nur, was das Gerät selbst erzeugt. Soft-Thru heißt: der Out reicht den Eingang zusätzlich weiter.',
+    trs: 'Viele kleine Geräte haben MIDI auf 3,5-mm-Klinke (TRS, 3 Kontakte). Es gibt zwei Normen, Typ A und Typ B – Adapter oder Kabel müssen dazu passen. Ein Mono-Kabel (TS) geht für MIDI nicht.',
+    usb: 'Bei USB braucht eine Seite einen „Host“ (Computer, USB-Host-Hub oder Gerät mit Host-Buchse). Zwei normale USB-Geräte direkt verbunden reden nicht miteinander.',
+    loop: 'Eine MIDI-Schleife entsteht, wenn Signale im Kreis laufen und beim Absender wieder ankommen – dann doppeln sich Noten.',
+    audio: 'Audio-Kabel bringen den Klang zum Mixer oder Interface. Stereo-Geräte brauchen zwei Kabel (L und R) oder ein Y-Kabel.',
+    balanced: 'Symmetrisch (TRS/XLR) schützt das Signal vor Brummen. Das klappt nur, wenn Ausgang und Eingang beide symmetrisch sind – sonst reicht ein normales Mono-Kabel (TS).'
+  };
+
+  const api = { analyze, canConnect, defaultSettings, defaultCable, portPos, describeCon, compareMasters, roleOf, canMaster, canSlave, ROLE_LABEL, GLOSSARY, isAudio };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.W1R3D_ENGINE = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* W1R3D – Einsteiger-Assistent
+ * Baut aus ein paar einfachen Antworten ein fertiges, verkabeltes Setup:
+ * Master/Slave, Kanäle je Rolle (Drums, Bass …), MIDI-Verteilung, Audio zum Mixer, Aufstellung.
+ * Reine Logik – läuft auch in Node (Tests).
+ */
+(function (root) {
+  const ROLES = [
+    ['drums', 'Drums', 10], ['bass', 'Bass', 1], ['lead', 'Lead/Melodie', 2], ['pads', 'Flächen', 3],
+    ['chords', 'Akkorde', 4], ['fx', 'Effekte/Sounds', 5], ['none', 'egal', 0]
+  ];
+  const ROLE_CH = Object.fromEntries(ROLES.map(r => [r[0], r[2]]));
+  const ROLE_NAME = Object.fromEntries(ROLES.map(r => [r[0], r[1]]));
+
+  /** Gerät, das sich als Master am besten eignet */
+  function suggestMaster(devs) {
+    const score = d => !d.clock.send ? -1 : ({ seq: 50, groove: 40, drum: 30, ctrl: 20 }[d.type] || 10) + d.ports.filter(p => p.dir === 'out').length * 3 + (d.seq ? 5 : 0);
+    let best = -1, bi = -1;
+    devs.forEach((d, i) => { const s = score(d); if (s > best) { best = s; bi = i; } });
+    return best >= 0 ? bi : -1;
+  }
+
+  const midiIn = d => d.ports.find(p => p.dir === 'in');
+  const midiOut = d => d.ports.find(p => p.dir === 'out' && !p.sw) || d.ports.find(p => p.dir === 'out');
+  const thruPort = d => d.ports.find(p => p.dir === 'thru') || d.ports.find(p => p.sw);
+  const audioOuts = d => d.ports.filter(p => p.dir === 'aout');
+
+  function buildSetup(ans, db, E) {
+    const notes = [], suggested = [];
+    const devs = ans.devices.map(id => db.BY_ID[id]).filter(Boolean);
+    const items = devs.map((d, i) => ({ uid: 'g' + (i + 1), dev: d.id, x: 0, y: 0, s: null }));
+    let n = items.length;
+    const addItem = (id, why) => {
+      const d = db.BY_ID[id];
+      const it = { uid: 'g' + (++n), dev: id, x: 0, y: 0, s: null };
+      items.push(it); devs.push(d);
+      if (why) { suggested.push({ name: d.name, why }); it.suggested = true; }
+      return it;
+    };
+    const cables = [];
+    let kn = 0;
+    const used = new Set();
+    const connect = (a, pa, b, pb, extra) => {
+      const da = db.BY_ID[a.dev], db_ = db.BY_ID[b.dev];
+      const PA = da.ports.find(p => p.id === pa), PB = db_.ports.find(p => p.id === pb);
+      if (!PA || !PB || used.has(a.uid + '|' + pa) && PA.ch !== 'ST' || used.has(b.uid + '|' + pb)) return false;
+      const c = { id: 'k' + (++kn), from: { uid: a.uid, port: pa }, to: { uid: b.uid, port: pb }, ...E.defaultCable(PA, PB), ...(extra || {}) };
+      if (PA.con === 'trs' && PB.con === 'trs' && PA.trs !== PB.trs) c.conv = true;
+      cables.push(c); used.add(a.uid + '|' + pa); used.add(b.uid + '|' + pb);
+      return true;
+    };
+
+    // ---------- Rollen & Master ----------
+    let mi = ans.master != null && ans.master >= 0 ? ans.master : suggestMaster(devs);
+    if (mi >= 0 && !devs[mi].clock.send) mi = suggestMaster(devs);
+    items.forEach((it, i) => {
+      const d = devs[i];
+      it.s = E.defaultSettings(d, [], db);
+      it.s.clock = i === mi ? 'master' : (d.clock.recv ? 'slave' : 'free');
+      it.s.txCh = [];
+    });
+    if (mi < 0) notes.push('Keins deiner Geräte kann MIDI-Clock senden – die Geräte laufen jeweils im eigenen Tempo.');
+    else notes.push(`${devs[mi].name} ist dein Master: Dort drückst du auf Start, alle anderen laufen mit.`);
+
+    // Kanäle nach Rolle
+    const taken = new Set();
+    const roleOf = i => (ans.roles && ans.roles[i]) || 'none';
+    items.forEach((it, i) => {
+      const d = devs[i];
+      if (!d.rx) return;
+      let ch = ROLE_CH[roleOf(i)] || 0;
+      if (!ch || taken.has(ch)) { ch = d.type === 'drum' && !taken.has(10) ? 10 : [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16].find(c => !taken.has(c)) || 16; }
+      taken.add(ch); it.s.rxCh = ch;
+    });
+    // Wer spielt die Noten für Synths ohne eigenen Sequencer?
+    // Noten brauchen: Synths ohne eigenen Sequencer – und alle mit zugewiesener Rolle (außer Drums mit eigenem Sequencer)
+    const needsNotes = items.filter((it, i) => devs[i].rx && !devs[i].audioDev && (!devs[i].seq || (roleOf(i) !== 'none' && !(roleOf(i) === 'drums' && devs[i].seq))));
+    let pi = ans.player != null && ans.player >= 0 ? ans.player : (mi >= 0 && devs[mi].notesOut ? mi : devs.findIndex(d => d.notesOut));
+    if (pi >= 0 && !devs[pi].notesOut) pi = -1;
+    if (needsNotes.length && pi >= 0) {
+      items[pi].s.txCh = [...new Set(needsNotes.filter(it => it !== items[pi]).map(it => it.s.rxCh))].sort((a, b) => a - b);
+      notes.push(`${devs[pi].name} spielt die Noten für ${needsNotes.filter(it => it !== items[pi]).map(it => `${db.BY_ID[it.dev].name} (Kanal ${it.s.rxCh})`).join(', ')}.`);
+    } else if (needsNotes.length) notes.push('Kein Gerät kann Noten senden – die Synths ohne eigenen Sequencer spielst du direkt.');
+
+    // ---------- MIDI verteilen ----------
+    const master = mi >= 0 ? items[mi] : null;
+    const player = pi >= 0 ? items[pi] : null;
+    const receivers = items.filter((it, i) => it !== master && midiIn(devs[i]) && !devs[i].audioDev && !devs[i].router &&
+      (it.s.clock === 'slave' || (devs[i].rx && !devs[i].seq && player && player !== it)));
+    const usbOnly = items.filter((it, i) => it !== master && !midiIn(devs[i]) && devs[i].ports.some(p => p.dir === 'usb') && !devs[i].audioDev && !devs[i].router);
+    let hub = null;
+    const ownHub = ans.have && ans.have.hub && db.BY_ID[ans.have.hub];
+    const canPass = it => { const d = db.BY_ID[it.dev]; return !!thruPort(d) || (d.softThru && !!midiOut(d)); };
+    const deadEnds = receivers.filter(r => !canPass(r)).length;
+    const needHub = receivers.length >= 3 || (player && master && player !== master) || deadEnds > 1;
+    if (ownHub) hub = addItem(ans.have.hub);
+    else if (needHub && master) { hub = addItem('generisch-midi-hub-4-4', receivers.length >= 3 ? `Für ${receivers.length} Geräte braucht jedes sein eigenes MIDI-Kabel.` : deadEnds > 1 ? 'Mehrere Geräte haben keinen MIDI-Thru und können nicht hintereinander hängen.' : 'Damit Takt vom Master und Noten vom Keyboard zusammenkommen.'); }
+    if (hub) { hub.s = E.defaultSettings(db.BY_ID[hub.dev], [], db); }
+
+    if (master) {
+      const md = db.BY_ID[master.dev];
+      const mOut = midiOut(md);
+      if (!mOut) notes.push(`${md.name} hat keinen MIDI-Out – Takt per USB reicht nur an Geräte mit USB-Host.`);
+      if (hub) {
+        const hd = db.BY_ID[hub.dev];
+        const hubIns = hd.ports.filter(p => p.dir === 'in'), hubOuts = hd.ports.filter(p => p.dir === 'out' || p.dir === 'thru');
+        if (mOut) connect(master, mOut.id, hub, hubIns[0].id);
+        let oi = 0;
+        const placed = [];
+        for (const r of receivers) {
+          if (oi >= hubOuts.length) break;
+          if (connect(hub, hubOuts[oi].id, r, midiIn(db.BY_ID[r.dev]).id)) { placed.push({ r, out: hubOuts[oi].id }); oi++; }
+        }
+        // Restliche Geräte über Thru hinter die letzten hängen
+        const rest = receivers.filter(r => !placed.some(p => p.r === r));
+        let tail = placed.length ? placed[placed.length - 1].r : null;
+        for (const r of rest) {
+          const tp = tail && thruPort(db.BY_ID[tail.dev]);
+          if (tp && connect(tail, tp.id, r, midiIn(db.BY_ID[r.dev]).id)) { if (tp.sw) tail.s.portMode[tp.id] = 'thru'; tail = r; }
+          else notes.push(`${db.BY_ID[r.dev].name} passt nicht mehr an den Hub – größerer Hub oder Thru-Box nötig.`);
+        }
+        if (player && player !== master) {
+          const pOut = midiOut(db.BY_ID[player.dev]);
+          const playerSlot = placed.find(p => p.r === player);
+          if (pOut && hubIns[1] && connect(player, pOut.id, hub, hubIns[1].id)) {
+            // Noten vom Keyboard nicht zurück zum Keyboard schicken (sonst Schleife)
+            if (playerSlot) {
+              hub.s.matrix = {};
+              for (const p of hd.ports.filter(p => p.dir === 'in' || p.dir === 'host')) hub.s.matrix[p.id] = hd.ports.filter(q => q.id !== p.id && (q.dir === 'out' || q.dir === 'host')).map(q => q.id);
+              hub.s.matrix[hubIns[1].id] = hub.s.matrix[hubIns[1].id].filter(o => o !== playerSlot.out);
+            }
+          }
+        }
+      } else if (mOut) {
+        // Kette: Master → Gerät 1 → (Thru) → Gerät 2 …
+        const sorted = receivers.slice().sort((a, b) => !!thruPort(db.BY_ID[b.dev]) - !!thruPort(db.BY_ID[a.dev]));
+        let prev = master, prevPort = mOut.id;
+        for (const r of sorted) {
+          if (!prev || !connect(prev, prevPort, r, midiIn(db.BY_ID[r.dev]).id)) { notes.push(`${db.BY_ID[r.dev].name} bekommt keine Verbindung – dafür fehlt ein Thru. Ein MIDI-Hub löst das.`); continue; }
+          const rd = db.BY_ID[r.dev], tp = thruPort(rd);
+          if (tp) { if (tp.sw) r.s.portMode[tp.id] = 'thru'; prev = r; prevPort = tp.id; }
+          else if (rd.softThru && midiOut(rd)) { r.s.softThru = true; prev = r; prevPort = midiOut(rd).id; }
+          else { prev = null; }
+        }
+      }
+      // Geräte nur mit USB-MIDI am USB-Host des Masters
+      const host = md.ports.find(p => p.dir === 'host');
+      for (const u of usbOnly) {
+        if (host && connect(u, db.BY_ID[u.dev].ports.find(p => p.dir === 'usb').id, master, host.id)) continue;
+        notes.push(`${db.BY_ID[u.dev].name} hat nur USB-MIDI – dafür brauchst du einen USB-Host (z. B. USB-MIDI-Host-Hub).`);
+      }
+    }
+
+    // ---------- Audio ----------
+    const makers = items.filter((it, i) => audioOuts(devs[i]).length && !devs[i].audioDev);
+    let mixer = null;
+    if (ans.have && ans.have.mixer && db.BY_ID[ans.have.mixer]) mixer = addItem(ans.have.mixer);
+    else if (makers.length >= 2) {
+      const stereo = makers.filter(it => audioOuts(db.BY_ID[it.dev]).some(p => p.ch !== 'M')).length;
+      const mono = makers.length - stereo;
+      const pick = ['generisch-mixer-4-kanale-4-mono', 'generisch-mixer-6-kanale-2-mono-2-stereo', 'generisch-mixer-10-kanale-2-mono-4-stereo', 'generisch-mixer-12-kanale-4-mono-4-stereo', 'generisch-mixer-16-kanale-8-mono-4-stereo']
+        .map(id => db.BY_ID[id]).find(d => {
+          const m = d.ports.filter(p => p.dir === 'ain' && !p.stereo).length, s = d.ports.filter(p => p.stereo).length / 2;
+          return s >= stereo ? m + (s - stereo) >= mono : m - 2 * (stereo - s) >= mono;
+        }) || db.BY_ID['generisch-mixer-16-kanale-8-mono-4-stereo'];
+      mixer = addItem(pick.id, `Damit du alle ${makers.length} Klangerzeuger gleichzeitig hörst.`);
+    }
+    if (mixer) {
+      mixer.s = E.defaultSettings(db.BY_ID[mixer.dev], [], db);
+      const xd = db.BY_ID[mixer.dev];
+      const freeMono = xd.ports.filter(p => p.dir === 'ain' && !p.stereo);
+      const freeSt = [];
+      for (const p of xd.ports.filter(p => p.stereo && p.ch === 'L')) freeSt.push([p, xd.ports.find(q => q.chan === p.chan && q.ch === 'R')]);
+      const order = makers.slice().sort((a, b) => audioOuts(db.BY_ID[b.dev]).length - audioOuts(db.BY_ID[a.dev]).length);
+      for (const m of order) {
+        const outs = audioOuts(db.BY_ID[m.dev]);
+        const L = outs.find(p => p.ch === 'L'), R = outs.find(p => p.ch === 'R'), ST = outs.find(p => p.ch === 'ST'), M = outs.find(p => p.ch === 'M');
+        if ((L && R) || ST) {
+          let slot = freeSt.shift();
+          if (!slot && freeMono.length >= 2) slot = [freeMono.shift(), freeMono.shift()];
+          if (!slot) { notes.push(`Für ${db.BY_ID[m.dev].name} ist am Mixer kein Kanal mehr frei.`); continue; }
+          if (ST) { connect(m, ST.id, mixer, slot[0].id, { jack: 'Y' }); used.delete(m.uid + '|' + ST.id); connect(m, ST.id, mixer, slot[1].id, { jack: 'Y' }); }
+          else { connect(m, L.id, mixer, slot[0].id); connect(m, R.id, mixer, slot[1].id); }
+        } else if (M) {
+          const slot = freeMono.shift() || (freeSt.length ? freeSt.shift()[0] : null);
+          if (!slot) { notes.push(`Für ${db.BY_ID[m.dev].name} ist am Mixer kein Kanal mehr frei.`); continue; }
+          connect(m, M.id, mixer, slot.id);
+        }
+      }
+      if (ans.have && ans.have.monitors) {
+        const mon = addItem('generisch-studiomonitore-paar');
+        mon.s = E.defaultSettings(db.BY_ID[mon.dev], [], db);
+        const mo = audioOuts(xd);
+        connect(mixer, mo.find(p => p.ch === 'L').id, mon, 'xL');
+        connect(mixer, mo.find(p => p.ch === 'R').id, mon, 'xR');
+      } else notes.push(`Kopfhörer oder Boxen kommen an den ${xd.name}.`);
+    }
+
+    // ---------- Aufstellung: hinten Verteiler/Mixer, Mitte Desktop-Geräte, vorne Keyboards + Master ----------
+    const rows = [[], [], []];
+    items.forEach(it => {
+      const d = db.BY_ID[it.dev];
+      if (d.audioDev || d.router) rows[0].push(it);
+      else if (d.keys || it === master) rows[2].push(it);
+      else rows[1].push(it);
+    });
+    const gap = 6;
+    let y = 8, maxW = 0;
+    for (const row of rows) {
+      if (!row.length) continue;
+      let x = 6, h = 0;
+      for (const it of row) { const d = db.BY_ID[it.dev]; it.x = x; it.y = y; x += d.w + gap; h = Math.max(h, d.d); }
+      maxW = Math.max(maxW, x);
+      y += h + 14;
+    }
+    const table = { w: Math.max(120, Math.ceil(maxW / 10) * 10), d: Math.max(60, Math.ceil((y - 6) / 10) * 10) };
+
+    const state = { name: 'Mein Setup (Assistent)', table, items: items.map(({ suggested, ...it }) => it), cables, dims: {} };
+    state.suggested = items.filter(it => it.suggested).map(it => it.uid);
+    return { state, notes, suggested };
+  }
+
+  /** Was fehlt noch? Vergleicht die benötigten Kabel mit dem, was der Nutzer hat. */
+  function shopping(cableList, have) {
+    have = have || {};
+    const need = { din: 0, trs: 0, usb: 0 };
+    for (const c of cableList) {
+      if (/^MIDI-Kabel 5-pol DIN/.test(c.label)) need.din += c.n;
+      else if (/^3,5-mm-Klinkenkabel Stereo/.test(c.label)) need.trs += c.n;
+      else if (/^USB-Kabel/.test(c.label)) need.usb += c.n;
+    }
+    const out = [];
+    if (need.din > (have.din || 0)) out.push(`${need.din - (have.din || 0)} × MIDI-Kabel 5-pol DIN`);
+    if (need.trs > (have.trs || 0)) out.push(`${need.trs - (have.trs || 0)} × 3,5-mm-Klinkenkabel Stereo (TRS)`);
+    if (need.usb > (have.usb || 0)) out.push(`${need.usb - (have.usb || 0)} × USB-Kabel`);
+    for (const c of cableList) if (/^Adapter|^TRS-MIDI-Konverter|^Y-Kabel|^Klinkenkabel/.test(c.label)) out.push(`${c.n} × ${c.label}${c.len ? ` (${c.len >= 100 ? String(c.len / 100).replace('.', ',') + ' m' : c.len + ' cm'})` : ''}`);
+    return out;
+  }
+
+  const api = { ROLES, ROLE_NAME, suggestMaster, buildSetup, shopping };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.W1R3D_WIZARD = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -1111,7 +1623,36 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
     const plateH = Math.max(1.8, Math.min(3.4, d * 0.16));
     let ax = pad, ay = top, aw = w - 2 * pad, ah = d - top - pad;
 
-    if (dev.router) {
+    if (dev.type === 'monitor') {
+      // Zwei Lautsprecher von oben: Gehäuse + Membranen
+      const bw = (w - 3 * pad) / 2;
+      for (let k = 0; k < 2; k++) {
+        const bx = pad + k * (bw + pad), cx = bx + bw / 2, cy = d * 0.52, r = Math.min(bw, d) * 0.3;
+        s += `<rect x="${f(bx)}" y="${f(top)}" width="${f(bw)}" height="${f(d - top - pad)}" rx="0.8" fill="#000" opacity="0.25"/>`;
+        s += `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r * 1.15)}" fill="#0b0b0c"/><circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r)}" fill="url(#${t.knob})" opacity="0.8"/><circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r * 0.35)}" fill="#111"/>`;
+        s += `<ellipse cx="${f(cx - r * 0.35)}" cy="${f(cy - r * 0.4)}" rx="${f(r * 0.3)}" ry="${f(r * 0.15)}" fill="url(#g-spec)" opacity="${f(0.5 - k * 0.3)}"/>`;
+        s += `<text x="${f(cx)}" y="${f(d - pad - 0.5)}" font-size="1.2" text-anchor="middle" fill="${t.inkSoft}" font-family="sans-serif">${k ? 'R' : 'L'}</text>`;
+      }
+      s += namePlate(dev, pad + 0.2, top + 2.2, w * 0.5, t);
+    } else if (dev.type === 'mixer' || dev.type === 'interface') {
+      // Kanalzüge: je Kanal eine Spalte mit Potis und Fader, rechts die Summe
+      const chans = [...new Set(dev.ports.filter(p => p.dir === 'ain').map(p => p.chan))].filter(Boolean);
+      const n = chans.length + 1, cw = aw / n, plate = 2.6;
+      const fh = Math.max(3, (ah - plate) * 0.38), knobsH = ah - plate - fh - 1.2;
+      for (let k = 0; k < n; k++) {
+        const cx = ax + (k + 0.5) * cw, master = k === n - 1;
+        const rows = Math.max(1, Math.min(4, Math.floor(knobsH / Math.max(1.8, cw * 0.95))));
+        const r = Math.min(cw * 0.3, knobsH / rows * 0.3);
+        for (let j = 0; j < rows; j++) s += knob(cx, ay + (j + 0.5) * knobsH / rows, r, R, t, w, d);
+        const fy = ay + knobsH + 0.6;
+        s += `<rect x="${f(cx - 0.12)}" y="${f(fy)}" width="0.24" height="${f(fh)}" rx="0.1" fill="#000" opacity="0.7"/>`;
+        const pos = fy + fh * (0.25 + R() * 0.35);
+        s += `<rect x="${f(cx - cw * 0.28)}" y="${f(pos - 0.45)}" width="${f(cw * 0.56)}" height="0.9" rx="0.15" fill="${master ? '#b91c1c' : t === TONES.dark ? '#d4d4d0' : '#2a2a2c'}"/><rect x="${f(cx - cw * 0.28)}" y="${f(pos - 0.06)}" width="${f(cw * 0.56)}" height="0.12" fill="#000" opacity="0.5"/>`;
+        if (k < n - 1) s += `<line x1="${f(ax + (k + 1) * cw)}" y1="${f(ay + 0.2)}" x2="${f(ax + (k + 1) * cw)}" y2="${f(fy + fh)}" stroke="${t.panelLine}" stroke-width="0.05"/>`;
+        s += `<text x="${f(cx)}" y="${f(fy + fh + 1.1)}" font-size="${f(Math.min(0.8, cw * 0.4))}" text-anchor="middle" fill="${t.inkSoft}" font-family="sans-serif">${master ? 'MAIN' : chans[k]}</text>`;
+      }
+      s += namePlate(dev, pad + 0.2, d - pad - 0.2, aw * 0.8, t);
+    } else if (dev.router) {
       const n = dev.ports.length;
       for (let i = 0; i < n; i++) {
         const lx = pad + 0.8 + i * (aw - 1.6) / Math.max(1, n - 1);
@@ -1184,7 +1725,7 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
 <script>
 /* W1R3D – Oberfläche: Bibliothek, Tisch, Verkabelung, Panel */
 (function () {
-  const DB = window.W1R3D_DEVICES, E = window.W1R3D_ENGINE, R = window.W1R3D_RENDER;
+  const DB = window.W1R3D_DEVICES, E = window.W1R3D_ENGINE, R = window.W1R3D_RENDER, W = window.W1R3D_WIZARD;
   const $ = s => document.querySelector(s);
   const NS = 'http://www.w3.org/2000/svg';
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -1198,6 +1739,10 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
   let pendingPort = null;
   let playing = false;
   let showInfo = false;
+  let layer = 'all'; // all | midi | audio
+  let beginner = false;
+  try { beginner = localStorage.getItem('w1r3d-beginner') === '1'; } catch (e) { /* egal */ }
+  let shoppingNote = null;
   let tab = 'check';
   const history = [];
   let uidN = 1;
@@ -1220,6 +1765,7 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
     return { ...DB, BY_ID };
   }
   const dev = it => effDev(it.dev);
+  const role = it => E.roleOf(it, dev(it));
   const item = uid => state.items.find(i => i.uid === uid);
   function newUid(prefix) { let u; do { u = prefix + (uidN++); } while (state.items.some(i => i.uid === u) || state.cables.some(c => c.id === u)); return u; }
 
@@ -1243,6 +1789,7 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
     s.cables = (s.cables || []).filter(c => ids.has(c.from.uid) && ids.has(c.to.uid)
       && devOf(c.from.uid).ports.some(p => p.id === c.from.port) && devOf(c.to.uid).ports.some(p => p.id === c.to.port));
     s.dims = s.dims || {};
+    s.suggested = (s.suggested || []).filter(u => ids.has(u));
     s.table = s.table || { w: 160, d: 80 };
     return s;
   }
@@ -1265,15 +1812,22 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
 
   // ---------- Bibliothek ----------
   let libFilter = 'all', libQuery = '';
-  const FILTERS = [['all', 'Alle'], ['synth', 'Synths'], ['keys', 'Keyboards'], ['drum', 'Drums'], ['groove', 'Grooveboxen'], ['seq', 'Sequencer'], ['ctrl', 'Controller'], ['route', 'MIDI-Verteiler']];
+  const FILTERS = [['all', 'Alle'], ['synth', 'Synths'], ['keys', 'Keyboards'], ['drum', 'Drums'], ['groove', 'Grooveboxen'], ['seq', 'Sequencer'], ['ctrl', 'Controller'], ['route', 'MIDI-Verteiler'], ['audio', 'Mixer & Audio']];
 
   function portBadges(d) {
     const cnt = {};
-    for (const p of d.ports) {
+    for (const p of d.ports.filter(p => !E.isAudio(p))) {
       const k = p.con === 'usb' ? (p.dir === 'host' ? 'USB-Host' : 'USB') : `${p.con === 'trs' ? 'TRS-' + p.trs + ' ' : ''}${p.label.replace(/ [A-H0-9]$/, '')}`;
       cnt[k] = (cnt[k] || { n: 0, c: p.con }); cnt[k].n++;
     }
-    return Object.entries(cnt).map(([k, v]) => `<span class="b ${v.c}">${v.n > 1 ? v.n + '× ' : ''}${esc(k)}</span>`).join('') + (d.checked ? '' : '<span class="b unk" title="Anschlüsse noch nicht mit dem Handbuch abgeglichen">ungeprüft</span>');
+    const ao = d.ports.filter(p => p.dir === 'aout'), ai = d.ports.filter(p => p.dir === 'ain');
+    let aud = '';
+    if (d.type === 'mixer' || d.type === 'interface') { const m = ai.filter(p => !p.stereo).length, st = ai.filter(p => p.stereo).length / 2; aud = `${m ? m + '× Mono' : ''}${m && st ? ' + ' : ''}${st ? st + '× Stereo' : ''} Kanäle`; }
+    else if (d.type === 'monitor') aud = 'Eingang L/R';
+    else if (ao.some(p => p.ch === 'ST')) aud = 'Audio 3,5 mm Stereo';
+    else if (ao.some(p => p.ch === 'L')) aud = `Audio L/R${ao[0].bal ? ' symm.' : ''}`;
+    else if (ao.length) aud = `Audio Mono${ao[0].bal ? ' symm.' : ''}${ao[0].con === 'j35' ? ' 3,5 mm' : ''}`;
+    return Object.entries(cnt).map(([k, v]) => `<span class="b ${v.c}">${v.n > 1 ? v.n + '× ' : ''}${esc(k)}</span>`).join('') + (aud ? `<span class="b aud">${esc(aud)}</span>` : '') + (d.checked ? '' : '<span class="b unk" title="Anschlüsse noch nicht mit dem Handbuch abgeglichen">ungeprüft</span>');
   }
 
   function thumb(d, fine) {
@@ -1298,7 +1852,7 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
   function renderLib() {
     const q = libQuery.trim().toLowerCase();
     const list = DB.DEVICES.filter(d => {
-      if (libFilter === 'route' ? !d.router : (libFilter !== 'all' && d.type !== libFilter)) return false;
+      if (libFilter === 'route' ? !d.router : libFilter === 'audio' ? !d.audioDev : (libFilter !== 'all' && d.type !== libFilter)) return false;
       return !q || (d.maker + ' ' + d.name).toLowerCase().includes(q);
     });
     const groups = {};
@@ -1341,7 +1895,7 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
     sel = { kind: 'item', id: it.uid };
     commit();
     if (isMobile()) closeSheets();
-    toast(`${d.name} liegt auf dem Tisch.${it.s.clockSend ? ' Es ist jetzt der Taktgeber.' : ''}`);
+    toast(`${d.name} liegt auf dem Tisch.${role(it) === 'master' ? ' Es ist jetzt der Master.' : ''}`);
   }
 
   // ---------- Board ----------
@@ -1374,18 +1928,19 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
   }
   function conOfCable(c) {
     const pf = dev(item(c.from.uid)).ports.find(p => p.id === c.from.port), pt = dev(item(c.to.uid)).ports.find(p => p.id === c.to.port);
+    if (E.isAudio(pf)) return 'audio';
     if (pf.con === 'usb') return 'usb';
     if (pf.con === 'trs' || pt.con === 'trs') return 'trs';
     return 'din';
   }
 
   function issueMarks() {
-    const err = new Set(), warn = new Set(), badCables = new Set();
+    const err = new Set(), warn = new Set(), badCables = new Set(), warnCables = new Set();
     for (const i of result.issues) {
       if (i.level === 'red') { i.uids.forEach(u => err.add(u)); i.cables.forEach(c => badCables.add(c)); }
-      if (i.level === 'yellow') i.uids.forEach(u => warn.add(u));
+      if (i.level === 'yellow') { i.uids.forEach(u => warn.add(u)); i.cables.forEach(c => warnCables.add(c)); }
     }
-    return { err, warn, badCables };
+    return { err, warn, badCables, warnCables };
   }
 
   function renderBoard() {
@@ -1401,8 +1956,9 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
     const clockHear = new Set(), dead = new Set();
     if (playing) {
       for (const it of state.items) {
-        if (result.hears.get(it.uid).some(h => h.kind === 'clock') || (it.s.clockSend && dev(it).clock.send)) clockHear.add(it.uid);
-        else if (dev(it).seq && dev(it).clock.recv) dead.add(it.uid);
+        const r = role(it);
+        if (r === 'master' || (r === 'slave' && result.hears.get(it.uid).some(h => h.kind === 'clock'))) clockHear.add(it.uid);
+        else if (r === 'slave' && (dev(it).seq || dev(it).notesOut)) dead.add(it.uid);
       }
     }
     for (const it of state.items) {
@@ -1414,7 +1970,12 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
       if (clockHear.has(it.uid)) cls.push('beat');
       if (dead.has(it.uid)) cls.push('dead');
       s += `<g class="${cls.join(' ')}" data-uid="${it.uid}" transform="translate(${it.x} ${it.y})">${devVisual(d, true)}<rect class="outline" x="-0.4" y="-0.4" width="${d.w + 0.8}" height="${d.d + 0.8}" rx="1.2"/>`;
-      if (it.s.clockSend && d.clock.send) s += `<g transform="translate(${d.w - 4.2} ${d.d + 0.9})"><rect width="4.2" height="1.6" rx="0.4" fill="#22d3ee"/><text x="2.1" y="1.15" font-size="0.95" text-anchor="middle" fill="#001014" font-weight="700" font-family="sans-serif">MASTER</text></g>`;
+      const r = role(it);
+      if (!d.router && !d.audioDev && (d.clock.send || d.clock.recv)) {
+        const col = r === 'master' ? '#22d3ee' : r === 'slave' ? '#2b3945' : '#1a1f24', txt = r === 'master' ? 'MASTER' : r === 'slave' ? 'SLAVE' : 'FREI';
+        s += `<g transform="translate(${d.w - 4.6} ${d.d + 0.9})"><rect width="4.6" height="1.6" rx="0.4" fill="${col}" stroke="#22d3ee" stroke-opacity="${r === 'master' ? 0 : 0.5}" stroke-width="0.08"/><text x="2.3" y="1.15" font-size="0.9" text-anchor="middle" fill="${r === 'master' ? '#001014' : '#cfe8ee'}" font-weight="700" font-family="sans-serif">${txt}</text></g>`;
+      }
+      if ((state.suggested || []).includes(it.uid)) s += `<rect x="-0.9" y="-0.9" width="${d.w + 1.8}" height="${d.d + 1.8}" rx="1.4" fill="none" stroke="#facc15" stroke-width="0.25" stroke-dasharray="1 0.6"/><g transform="translate(0 ${d.d + 0.9})"><rect width="6.4" height="1.6" rx="0.4" fill="#facc15"/><text x="3.2" y="1.15" font-size="0.9" text-anchor="middle" fill="#201a00" font-weight="700" font-family="sans-serif">VORSCHLAG</text></g>`;
       s += `</g>`;
     }
     // Kabel
@@ -1422,9 +1983,10 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
       const F = item(c.from.uid), Tt = item(c.to.uid);
       const a = E.portPos(F, dev(F), c.from.port), b = E.portPos(Tt, dev(Tt), c.to.port);
       const p = cablePath(a, b), con = conOfCable(c);
+      if (layer === 'midi' && con === 'audio' || layer === 'audio' && con !== 'audio') continue;
       const isSel = sel && sel.kind === 'cable' && sel.id === c.id;
       s += `<path class="cable shadow" d="${p}" transform="translate(0.15 0.3)"/>`;
-      s += `<path class="cable main ${con} ${marks.badCables.has(c.id) ? 'broken' : ''} ${isSel ? 'sel' : ''}" d="${p}"/>`;
+      s += `<path class="cable main ${con} ${c.jack === 'TS' && con === 'audio' ? 'ts' : ''} ${marks.badCables.has(c.id) ? 'broken' : marks.warnCables.has(c.id) ? 'warnc' : ''} ${isSel ? 'sel' : ''}" d="${p}"/>`;
       if (playing && (result.carry[c.id] || []).includes('clock')) s += `<path class="cable flow" d="${p}"/>`;
       s += `<path class="cable hit" data-cable="${c.id}" d="${p}"><title>${esc(cableTitle(c))}</title></path>`;
     }
@@ -1433,9 +1995,11 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
       const d = dev(it);
       const dense = d.w / (d.ports.length + 1) < 2.6;
       d.ports.forEach((p, pi) => {
+        const au = E.isAudio(p);
+        if (layer === 'midi' && au || layer === 'audio' && !au) return;
         const pos = E.portPos(it, d, p.id), k = it.uid + '|' + p.id;
         const ly = pos.y - 1.35 - (dense && pi % 2 ? 1.0 : 0);
-        const cls = `port ${p.con} ${used.has(k) ? 'used' : ''} ${pendingPort && pendingPort.uid === it.uid && pendingPort.port === p.id ? 'pending' : ''}`;
+        const cls = `port ${au ? 'audio' : p.con} ${used.has(k) ? 'used' : ''} ${pendingPort && pendingPort.uid === it.uid && pendingPort.port === p.id ? 'pending' : ''}`;
         const lbl = p.con === 'trs' ? `${p.label}·${p.trs}` : p.label;
         s += `<g class="${cls}" data-puid="${it.uid}" data-port="${p.id}"><circle class="hit" cx="${pos.x}" cy="${pos.y}" r="1.6"/><circle class="ring" cx="${pos.x}" cy="${pos.y}" r="0.95"/><circle class="jack" cx="${pos.x}" cy="${pos.y}" r="0.62"/><text x="${pos.x}" y="${ly}" text-anchor="middle">${esc(lbl)}</text><title>${esc(d.name + ' · ' + p.label + ' (' + E.describeCon(p) + ')')}</title></g>`;
       });
@@ -1449,7 +2013,8 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
     const F = item(c.from.uid), T = item(c.to.uid);
     const pf = dev(F).ports.find(p => p.id === c.from.port), pt = dev(T).ports.find(p => p.id === c.to.port);
     const car = (result && result.carry[c.id]) || [];
-    return `${dev(F).name} ${pf.label} → ${dev(T).name} ${pt.label}${car.length ? ' · trägt: ' + car.map(k => k === 'clock' ? 'Clock/Start/Stop' : 'Noten').join(', ') : ' · trägt nichts'}`;
+    const what = { clock: 'Clock/Start/Stop', notes: 'Noten', audio: 'Audio' };
+    return `${dev(F).name} ${pf.label} → ${dev(T).name} ${pt.label}${car.length ? ' · trägt: ' + car.map(k => what[k]).join(', ') : ' · trägt nichts'}`;
   }
 
   // ---------- Zeiger-Bedienung ----------
@@ -1543,12 +2108,16 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
     const pa = dev(A).ports.find(p => p.id === a.port), pb = dev(B).ports.find(p => p.id === b.port);
     const r = E.canConnect(a, pa, b, pb);
     if (!r.ok) return toast(r.reason, true);
-    const busy = [a, b].find(x => state.cables.some(c => (c.from.uid === x.uid && c.from.port === x.port) || (c.to.uid === x.uid && c.to.port === x.port)));
+    const busyCount = x => state.cables.filter(c => (c.from.uid === x.uid && c.from.port === x.port) || (c.to.uid === x.uid && c.to.port === x.port)).length;
+    // Stereo-3,5-mm-Ausgang darf zwei Kabel haben (Y-Kabel: links + rechts)
+    const busy = [[a, pa], [b, pb]].map(([x, p]) => busyCount(x) >= (p.ch === 'ST' ? 2 : 1) ? x : null).find(Boolean);
     if (busy) return toast('Diese Buchse ist schon belegt. Tipp das Kabel an und entferne es zuerst.', true);
     snapshot();
     const pf = r.from === a ? pa : pb, pt = r.from === a ? pb : pa;
     const c = { id: newUid('k'), from: { uid: r.from.uid, port: r.from.port }, to: { uid: r.to.uid, port: r.to.port } };
-    if ((pf.con === 'trs') !== (pt.con === 'trs') && pf.con !== 'usb') c.adapter = 'A';
+    Object.assign(c, E.defaultCable(pf, pt));
+    // Bewusst Typ A als Startwert, damit der Nutzer prüft, ob sein Adapter passt
+    if (c.adapter) c.adapter = 'A';
     state.cables.push(c);
     sel = { kind: 'cable', id: c.id };
     commit();
@@ -1562,6 +2131,8 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
     if (!fx) return;
     snapshot();
     if (fx.type === 'adapter') state.cables.find(c => c.id === fx.cable).adapter = fx.value;
+    if (fx.type === 'cable') state.cables.find(c => c.id === fx.cable)[fx.key] = fx.value;
+    if (fx.type === 'master') { history.pop(); return setMaster(fx.uid); }
     if (fx.type === 'set') {
       const it = item(fx.uid);
       if (fx.key === 'portMode') it.s.portMode[fx.port] = fx.value; else it.s[fx.key] = fx.value;
@@ -1581,7 +2152,12 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
   }
   function setMaster(uid) {
     snapshot();
-    for (const it of state.items) it.s.clockSend = it.uid === uid && dev(it).clock.send;
+    for (const it of state.items) {
+      const d = dev(it); delete it.s.clockSend;
+      if (d.router || d.audioDev) continue;
+      if (it.uid === uid && d.clock.send) it.s.clock = 'master';
+      else if (role(it) === 'master' || !it.s.clock) it.s.clock = d.clock.recv ? 'slave' : 'free';
+    }
     commit();
   }
 
@@ -1589,6 +2165,7 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
   function renderPanel() {
     const r = result.issues;
     const nr = r.filter(i => i.level === 'red').length, ny = r.filter(i => i.level === 'yellow').length, ng = r.filter(i => i.level === 'green').length;
+    const nt = r.filter(i => i.level === 'tip' && (!i.quiet || beginner)).length;
     $('#tabs').innerHTML = [['check', `Prüfung${nr ? `<span class="n r">${nr}</span>` : ny ? `<span class="n y">${ny}</span>` : ''}`], ['cables', 'Kabel'], ['sheets', 'Einstellungen'], ['insp', 'Gerät']]
       .map(([k, l]) => `<button class="tab ${tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('');
     const mn = $('#mnavCheck'); if (mn) mn.innerHTML = 'Prüfung' + (nr ? `<span class="n">${nr}</span>` : '');
@@ -1596,11 +2173,19 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
     if (tab === 'check') {
       if (!state.items.length) h = '<p class="muted">Leg Geräte auf den Tisch und verkabel sie. Hier siehst du dann sofort, ob Clock, Start/Stop und Noten ankommen.</p>';
       else {
-        h += `<div class="summary"><div class="sum r"><b>${nr}</b><span>Fehler</span></div><div class="sum y"><b>${ny}</b><span>Hinweise</span></div><div class="sum g"><b>${ng}</b><span>passt</span></div></div>`;
+        h += `<div class="summary"><div class="sum r"><b>${nr}</b><span>Fehler</span></div><div class="sum y"><b>${ny}</b><span>Hinweise</span></div><div class="sum t"><b>${nt}</b><span>Tipps</span></div><div class="sum g"><b>${ng}</b><span>passt</span></div></div>`;
+        if (shoppingNote) h += `<div class="issue tip"><h4><span class="dot tip"></span>Dein Setup vom Assistenten</h4><p>${shoppingNote.notes.map(esc).join('<br>')}</p>${shoppingNote.suggested.length ? `<div class="tip"><b>Vorgeschlagen (gelb markiert):</b><br>${shoppingNote.suggested.map(x => `${esc(x.name)} – ${esc(x.why)}`).join('<br>')}</div>` : ''}${shoppingNote.buy.length ? `<div class="tip"><b>Das brauchst du noch:</b><br>${shoppingNote.buy.map(esc).join('<br>')}</div>` : '<div class="tip">Kabel: Du hast alles, was du brauchst.</div>'}<div class="fix"><button class="btn small" id="closeNote">Ausblenden</button></div></div>`;
         if (!nr && !ny && state.cables.length) h += '<div class="issue green"><h4><span class="dot green"></span>Setup sieht gut aus</h4><p>Keine Fehler gefunden. Drück oben auf „▶ Start“, um den Signalweg zu sehen.</p></div>';
+        const mc = result.masterCompare || [];
+        if (mc.length >= 2) {
+          const cur = state.items.find(it => role(it) === 'master');
+          h += `<details class="mtest" ${beginner ? 'open' : ''}><summary>Master testen – welches Gerät gibt den Takt am besten vor?</summary><table class="list"><tr><th>Als Master</th><th>Fehler</th><th>synchron</th><th></th></tr>${mc.map((m, k) => `<tr><td>${esc(m.name)}${k === 0 ? ' <span class="best">beste Wahl</span>' : ''}</td><td class="${m.red ? 'bad' : 'good'}">${m.red}</td><td>${m.synced}</td><td>${cur && cur.uid === m.uid ? '<span class="muted">aktiv</span>' : `<button class="btn small" data-master="${m.uid}">Testen</button>`}</td></tr>`).join('')}</table><div class="muted">„Testen“ stellt das Gerät als Master ein, alle anderen werden Slave. Mit ↶ kommst du zurück.</div></details>`;
+        }
         r.forEach((i, k) => {
           if (i.level === 'info' && (!showInfo || i.quiet && !showInfo)) return;
-          h += `<div class="issue ${i.level}" data-issue="${k}"><h4><span class="dot ${i.level}"></span>${esc(i.title)}</h4><p>${esc(i.text)}</p>${i.tip ? `<div class="tip">${esc(i.tip)}</div>` : ''}${i.fix ? `<div class="fix"><button class="btn small primary" data-fix="${k}">${esc(i.fix.label)}</button></div>` : ''}</div>`;
+          if (i.quiet && i.level === 'tip' && !beginner) return;
+          const gl = beginner && i.topic && E.GLOSSARY[i.topic] ? `<details class="gloss"><summary>Was heißt das?</summary>${esc(E.GLOSSARY[i.topic])}</details>` : '';
+          h += `<div class="issue ${i.level}" data-issue="${k}"><h4><span class="dot ${i.level}"></span>${i.level === 'tip' ? 'Tipp: ' : ''}${esc(i.title)}</h4><p>${esc(i.text)}</p>${i.tip ? `<div class="tip">${esc(i.tip)}</div>` : ''}${gl}${i.fix ? `<div class="fix"><button class="btn small primary" data-fix="${k}">${esc(i.fix.label)}</button></div>` : ''}</div>`;
         });
         const ni = r.filter(i => i.level === 'info').length;
         h += `<label class="toggle-row"><input type="checkbox" id="showInfo" ${showInfo ? 'checked' : ''}> ${ni} Infos anzeigen (z. B. ungeprüfte Gerätedaten)</label>`;
@@ -1609,7 +2194,10 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
       const cl = result.cableList;
       if (!cl.length) h = '<p class="muted">Noch keine Kabel geplant.</p>';
       else {
-        h += '<table class="list"><tr><th>Anz.</th><th>Kabel / Adapter</th><th>Länge</th></tr>' + cl.map(c => `<tr><td class="n">${c.n}×</td><td>${esc(c.label)}</td><td>${c.len ? (c.len >= 100 ? (c.len / 100).toString().replace('.', ',') + ' m' : c.len + ' cm') : '–'}</td></tr>`).join('') + '</table>';
+        const row = c => `<tr><td class="n">${c.n}×</td><td>${esc(c.label)}</td><td>${c.len ? (c.len >= 100 ? (c.len / 100).toString().replace('.', ',') + ' m' : c.len + ' cm') : '–'}</td></tr>`;
+        const midi = cl.filter(c => !c.audio), aud = cl.filter(c => c.audio);
+        if (midi.length) h += '<h5 class="sub">MIDI</h5><table class="list"><tr><th>Anz.</th><th>Kabel / Adapter</th><th>Länge</th></tr>' + midi.map(row).join('') + '</table>';
+        if (aud.length) h += '<h5 class="sub">Audio</h5><table class="list"><tr><th>Anz.</th><th>Kabel</th><th>Länge</th></tr>' + aud.map(row).join('') + '</table>';
         h += '<p class="muted">Längen sind aus den Abständen auf dem Tisch geschätzt, mit etwas Reserve, und auf übliche Kabellängen aufgerundet.</p><div class="actions"><button class="btn" id="copyList">Einkaufsliste kopieren</button></div>';
       }
     } else if (tab === 'sheets') {
@@ -1634,8 +2222,19 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
       const pf = dev(F).ports.find(p => p.id === c.from.port), pt = dev(T).ports.find(p => p.id === c.to.port);
       const car = result.carry[c.id] || [];
       let h = `<div class="insp"><h3>Kabel</h3><div class="mk">${esc(dev(F).name)} · ${esc(pf.label)} (${E.describeCon(pf)}) → ${esc(dev(T).name)} · ${esc(pt.label)} (${E.describeCon(pt)})</div>`;
-      h += `<div class="row"><label>Trägt</label><span>${car.length ? car.map(k => k === 'clock' ? 'Clock + Start/Stop' : 'Noten').join(', ') : '<span class="muted">nichts</span>'}</span></div>`;
-      if (c.adapter) h += `<div class="row"><label>TRS-Adapter</label><select data-cset="adapter"><option ${c.adapter === 'A' ? 'selected' : ''}>A</option><option ${c.adapter === 'B' ? 'selected' : ''}>B</option></select></div>`;
+      const what = { clock: 'Clock + Start/Stop', notes: 'Noten', audio: 'Audio' };
+      h += `<div class="row"><label>Trägt</label><span>${car.length ? car.map(k => what[k]).join(', ') : '<span class="muted">nichts</span>'}</span></div>`;
+      const opt = (key, val, list) => `<select data-cset="${key}">${list.map(([v, l]) => `<option value="${v}" ${String(val) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+      if (E.isAudio(pf)) {
+        const list = pf.ch === 'ST' ? [['Y', 'Y-Kabel (Stereo → 2 × Mono)'], ['TS', 'Normales Kabel (nur links)']] : [['TS', 'TS – Mono, unsymmetrisch'], ['TRS', 'TRS – symmetrisch']];
+        h += `<div class="row"><label>Kabeltyp</label>${opt('jack', c.jack || 'TS', list)}</div>`;
+        h += `<div class="muted">${pf.bal ? 'Ausgang symmetrisch' : 'Ausgang unsymmetrisch'} · ${pt.bal ? 'Eingang symmetrisch' : 'Eingang unsymmetrisch'}. Symmetrisch (TRS) lohnt sich nur, wenn beide Seiten symmetrisch sind.</div>`;
+      } else if (pf.con !== 'usb') {
+        const trsF = pf.con === 'trs', trsT = pt.con === 'trs';
+        if (trsF || trsT) h += `<div class="row"><label>Klinkenkabel</label>${opt('jack', c.jack || 'TRS', [['TRS', 'TRS (Stereo, 3 Kontakte)'], ['TS', 'TS (Mono, 2 Kontakte)']])}</div>`;
+        if (trsF !== trsT) h += `<div class="row"><label>Adapter TRS → DIN</label>${opt('adapter', c.adapter || 'A', [['A', 'MIDI Typ A'], ['B', 'MIDI Typ B']])}</div><div class="muted">Die Buchse am Gerät ist Typ ${(trsF ? pf : pt).trs}.</div>`;
+        if (trsF && trsT) h += `<div class="row"><label>A↔B-Konverter dazwischen</label>${sw(!!c.conv, 'data-csw="conv"')}</div><div class="muted">${pf.trs === pt.trs ? `Beide Seiten Typ ${pf.trs} – kein Konverter nötig.` : `Typ ${pf.trs} → Typ ${pt.trs}: Konverter nötig.`}</div>`;
+      }
       h += `<div class="actions"><button class="btn danger" id="delCable">Kabel entfernen</button></div></div>`;
       return h;
     }
@@ -1646,7 +2245,11 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
     const base = DB.BY_ID[d.id];
     h += `<div class="row" style="display:block"><label>Maße (Breite × Tiefe)</label><div class="dims"><input type="number" step="0.1" min="3" data-dim="w" value="${d.w}"> × <input type="number" step="0.1" min="3" data-dim="d" value="${d.d}"> cm ${d.custom ? `<button class="btn small" id="resetDims">Original (${base.w} × ${base.d})</button>` : ''}</div><div class="muted">${d.custom ? 'Von dir angepasst – gilt für alle Geräte dieses Modells in diesem Setup.' : base.dimsChecked ? 'Laut Herstellerangabe.' : 'Ungefähr – bitte nachmessen und hier eintragen, damit der Plan genau passt.'}</div></div>`;
     h += `<div class="row" style="display:block"><label>Eigenes Foto</label><div class="muted" style="margin:4px 0 8px">Fotografier dein Gerät gerade von oben. Es wird auf die echten Maße zugeschnitten und bleibt nur in diesem Browser.</div><div class="actions" style="margin-top:0"><button class="btn small" id="photoBtn">${photos[d.id] ? 'Foto ersetzen' : 'Foto wählen'}</button>${photos[d.id] ? '<button class="btn small" id="photoRot">Drehen ↻</button><button class="btn small danger" id="photoDel">Foto entfernen</button>' : ''}</div></div>`;
-    if (d.clock.send) h += `<div class="row"><label>Taktgeber (sendet Clock)</label>${sw(it.s.clockSend, 'data-set="clockSend"')}</div>`;
+    if (!d.router && !d.audioDev && (d.clock.send || d.clock.recv)) {
+      const r = role(it);
+      const b = (v, l, ok) => `<button class="seg ${r === v ? 'on' : ''}" data-role="${v}" ${ok ? '' : 'disabled title="Kann dieses Gerät nicht"'}>${l}</button>`;
+      h += `<div class="row" style="display:block"><label>Takt-Rolle</label><div class="segs">${b('master', 'Master', d.clock.send)}${b('slave', 'Slave', d.clock.recv)}${b('free', 'Frei', true)}</div><div class="muted">${r === 'master' ? 'Gibt den Takt vor – hier drückst du auf Start.' : r === 'slave' ? 'Folgt dem Takt und Start/Stop vom Master.' : 'Ignoriert den Takt und läuft im eigenen Tempo.'}${!d.clock.send ? ' Kann selbst keine Clock senden.' : ''}${!d.clock.recv ? ' Kann keine MIDI-Clock empfangen.' : ''}</div></div>`;
+    }
     if (d.rx) h += `<div class="row"><label>Empfangskanal</label><select data-set="rxCh">${Array.from({ length: 16 }, (_, k) => `<option ${it.s.rxCh === k + 1 ? 'selected' : ''}>${k + 1}</option>`).join('')}</select></div>`;
     if (d.notesOut) h += `<div class="row" style="display:block"><label>Sendet Noten auf Kanal</label><div class="chs">${Array.from({ length: 16 }, (_, k) => `<button data-tx="${k + 1}" class="${it.s.txCh.includes(k + 1) ? 'on' : ''}">${k + 1}</button>`).join('')}</div></div>`;
     if (d.softThru) h += `<div class="row"><label>Soft-Thru (Out reicht Eingang weiter)</label>${sw(it.s.softThru, 'data-set="softThru"')}</div>`;
@@ -1670,6 +2273,14 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
     const iss = t.closest('[data-issue]');
     if (iss) { flash(result.issues[+iss.dataset.issue].uids); return; }
     if (t.id === 'showInfo') { showInfo = t.checked; renderPanel(); return; }
+    if (t.id === 'closeNote') { shoppingNote = null; renderPanel(); return; }
+    if (t.dataset.master) { setMaster(t.dataset.master); toast('Neuer Master: ' + dev(item(t.dataset.master)).name); return; }
+    if (t.dataset.role && !t.disabled) {
+      const it = item(sel.id);
+      if (t.dataset.role === 'master') return setMaster(it.uid);
+      snapshot(); it.s.clock = t.dataset.role; delete it.s.clockSend; commit(); return;
+    }
+    if (t.dataset.csw) { const c = state.cables.find(x => x.id === sel.id); snapshot(); c[t.dataset.csw] = !c[t.dataset.csw]; commit(); return; }
     if (t.id === 'copyList') {
       const txt = result.cableList.map(c => `${c.n}× ${c.label}${c.len ? ' – ' + (c.len >= 100 ? c.len / 100 + ' m' : c.len + ' cm') : ''}`).join('\n');
       copy(txt, 'Einkaufsliste kopiert.'); return;
@@ -1683,7 +2294,6 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
     if (t.id === 'dupItem') { const it = item(sel.id); addDevice(it.dev); return; }
     if (t.dataset.set && t.classList.contains('sw')) {
       const it = item(sel.id), k = t.dataset.set;
-      if (k === 'clockSend') { if (!it.s.clockSend) return setMaster(it.uid); snapshot(); it.s.clockSend = false; commit(); return; }
       snapshot(); it.s[k] = !it.s[k]; commit(); return;
     }
     if (t.dataset.pm) { const it = item(sel.id); snapshot(); it.s.portMode[t.dataset.pm] = it.s.portMode[t.dataset.pm] === 'thru' ? 'out' : 'thru'; commit(); return; }
@@ -1710,7 +2320,7 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
       commit(); return;
     }
     if (t.dataset.set === 'rxCh') { const it = item(sel.id); snapshot(); it.s.rxCh = +t.value; commit(); }
-    if (t.dataset.cset === 'adapter') { const c = state.cables.find(x => x.id === sel.id); snapshot(); c.adapter = t.value; commit(); }
+    if (t.dataset.cset) { const c = state.cables.find(x => x.id === sel.id); snapshot(); c[t.dataset.cset] = t.value; commit(); }
   }
 
   function flash(uids) {
@@ -1720,8 +2330,10 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
 
   // ---------- Kopfzeile ----------
   function renderTop() {
-    const senders = state.items.filter(it => dev(it).clock.send);
-    const cur = state.items.find(it => it.s.clockSend && dev(it).clock.send);
+    const senders = state.items.filter(it => dev(it).clock.send && !dev(it).router && !dev(it).audioDev);
+    $('#beginner').checked = beginner;
+    $('#beginner').checked = beginner;
+    const cur = state.items.find(it => role(it) === 'master' && !dev(it).router && !dev(it).audioDev);
     $('#master').innerHTML = `<option value="">– keiner –</option>` + senders.map(it => `<option value="${it.uid}" ${cur && cur.uid === it.uid ? 'selected' : ''}>${esc(dev(it).name)}</option>`).join('');
     $('#setupName').value = state.name || '';
     $('#tw').value = state.table.w; $('#td').value = state.table.d;
@@ -1767,7 +2379,7 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
 
   // ---------- Beispiel ----------
   function example() {
-    const s = blank(); s.name = 'Beispiel: Digitakt-Setup'; s.table = { w: 170, d: 90 };
+    const s = blank(); s.name = 'Beispiel: Digitakt-Setup'; s.table = { w: 205, d: 92 };
     const put = (uid, id, x, y, ov) => { const d = DB.BY_ID[id]; const it = { uid, dev: id, x, y, s: E.defaultSettings(d, s.items, DB) }; Object.assign(it.s, ov || {}); s.items.push(it); };
     put('g1', 'elektron-digitakt-ii', 66, 46);
     put('g2', 'korg-minilogue-xd', 8, 44);
@@ -1775,7 +2387,8 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
     put('g4', 'roland-tr-8s', 120, 46);
     put('g5', 'generisch-midi-hub-4-4', 70, 20);
     put('g6', 'behringer-model-d', 116, 14, { rxCh: 3 });
-    put('g7', 'arturia-keystep', 64, 72, { clockSend: false });
+    put('g7', 'arturia-keystep', 64, 72, { clock: 'slave' });
+    put('g8', 'generisch-mixer-10-kanale-2-mono-4-stereo', 170, 10);
     s.items.find(i => i.uid === 'g7').s.txCh = [2];
     s.items.find(i => i.uid === 'g1').s.txCh = [1, 2, 4];
     // Hub: Eingang 2 (KeyStep) nicht zurück an Ausgang 4 (KeyStep), sonst Schleife
@@ -1787,9 +2400,104 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
       { id: 'k4', from: { uid: 'g5', port: 'o2' }, to: { uid: 'g4', port: 'i' } },
       { id: 'k5', from: { uid: 'g5', port: 'o3' }, to: { uid: 'g6', port: 'i' } },
       { id: 'k6', from: { uid: 'g7', port: 'o' }, to: { uid: 'g5', port: 'i2' } },
-      { id: 'k7', from: { uid: 'g5', port: 'o4' }, to: { uid: 'g7', port: 'i' } }
+      { id: 'k7', from: { uid: 'g5', port: 'o4' }, to: { uid: 'g7', port: 'i' } },
+      // Audio zum Mixer (volca absichtlich mit normalem Kabel in einen Mono-Kanal)
+      { id: 'a1', from: { uid: 'g3', port: 'S35' }, to: { uid: 'g8', port: 'c1' }, jack: 'TS' },
+      { id: 'a2', from: { uid: 'g6', port: 'M' }, to: { uid: 'g8', port: 'c2' }, jack: 'TS' },
+      { id: 'a3', from: { uid: 'g1', port: 'Lb' }, to: { uid: 'g8', port: 'c3L' }, jack: 'TS' },
+      { id: 'a4', from: { uid: 'g1', port: 'Rb' }, to: { uid: 'g8', port: 'c3R' }, jack: 'TS' },
+      { id: 'a5', from: { uid: 'g2', port: 'L' }, to: { uid: 'g8', port: 'c4L' }, jack: 'TS' },
+      { id: 'a6', from: { uid: 'g2', port: 'R' }, to: { uid: 'g8', port: 'c4R' }, jack: 'TS' },
+      { id: 'a7', from: { uid: 'g4', port: 'L' }, to: { uid: 'g8', port: 'c5L' }, jack: 'TS' },
+      { id: 'a8', from: { uid: 'g4', port: 'R' }, to: { uid: 'g8', port: 'c5R' }, jack: 'TS' }
     ];
     return s;
+  }
+
+
+  // ---------- Einsteiger-Assistent ----------
+  let wz = null;
+  function openWizard() {
+    wz = { step: 0, devices: state.items.filter(it => !dev(it).router && !dev(it).audioDev).map(it => it.dev), q: '', master: -1, roles: {}, player: -1, have: { hub: '', mixer: '', monitors: false, din: 0, trs: 0, usb: 0 } };
+    $('#wiz').classList.add('open'); renderWizard();
+  }
+  function closeWizard() { $('#wiz').classList.remove('open'); wz = null; }
+  function wzDevs() { return wz.devices.map(id => DB.BY_ID[id]); }
+  function renderWizard() {
+    const steps = ['Start', 'Geräte', 'Takt', 'Wer spielt was?', 'Was hast du?', 'Fertig'];
+    let h = `<div class="wz-steps">${steps.map((t, k) => `<span class="${k === wz.step ? 'on' : k < wz.step ? 'done' : ''}">${k + 1}. ${t}</span>`).join('')}</div><div class="wz-body">`;
+    const devs = wzDevs();
+    let canNext = true;
+    if (wz.step === 0) {
+      h += `<h2>Hi! Lass uns dein Setup zusammen bauen.</h2><p>Ich frage dich ein paar einfache Dinge: welche Geräte du hast, womit du auf Start drückst und wer Bass oder Drums spielt. Danach stelle ich alles auf den Tisch, verkabele es und sage dir genau, was du an jedem Gerät einstellen musst.</p><p class="muted">Dein aktuelles Setup wird ersetzt – mit ↶ kommst du jederzeit zurück.</p>`;
+    } else if (wz.step === 1) {
+      h += `<h2>Welche Geräte hast du?</h2><p class="muted">Tipp alles an, was mitspielen soll – Synths, Drum Machines, Grooveboxen, Keyboards, Controller. Mixer und MIDI-Hub kommen später.</p>`;
+      h += `<input class="search" id="wzSearch" placeholder="Suchen … z. B. volca, Digitakt, KeyStep" value="${esc(wz.q)}">`;
+      const q = wz.q.trim().toLowerCase();
+      const hits = DB.DEVICES.filter(d => !d.router && !d.audioDev && (!q || (d.maker + ' ' + d.name).toLowerCase().includes(q))).slice(0, q ? 40 : 18);
+      h += `<div class="wz-hits">${hits.map(d => `<button class="wz-hit" data-wzadd="${d.id}"><b>${esc(d.name)}</b><span>${esc(d.maker)} · ${esc(d.typeLabel)}</span></button>`).join('')}</div>`;
+      h += `<h3>Deine Geräte (${devs.length})</h3><div class="wz-chips">${devs.map((d, k) => `<span class="wz-chip">${esc(d.name)}<button data-wzdel="${k}" aria-label="entfernen">×</button></span>`).join('') || '<span class="muted">Noch nichts gewählt.</span>'}</div>`;
+      canNext = devs.length > 0;
+    } else if (wz.step === 2) {
+      const sug = W.suggestMaster(devs);
+      h += `<h2>Mit welchem Gerät willst du auf Start drücken?</h2><p class="muted">Dieses Gerät wird dein <b>Master</b>: Es gibt den Takt vor, alle anderen laufen automatisch mit.</p><div class="wz-opts">`;
+      devs.forEach((d, k) => { if (d.clock.send) h += `<label class="wz-opt"><input type="radio" name="wzm" value="${k}" ${wz.master === k ? 'checked' : ''}> <b>${esc(d.name)}</b>${k === sug ? ' <span class="best">mein Vorschlag</span>' : ''}</label>`; });
+      h += `<label class="wz-opt"><input type="radio" name="wzm" value="-1" ${wz.master === -1 ? 'checked' : ''}> Weiß ich nicht – nimm, was am besten passt${sug >= 0 ? ` (${esc(devs[sug].name)})` : ''}</label></div>`;
+    } else if (wz.step === 3) {
+      const rx = devs.map((d, k) => [d, k]).filter(([d]) => d.rx);
+      h += `<h2>Welches Gerät spielt was?</h2><p class="muted">Danach verteile ich die MIDI-Kanäle – Drums bekommen z. B. Kanal 10, Bass Kanal 1.</p>`;
+      if (!rx.length) h += '<p>Keines deiner Geräte empfängt Noten von außen – da gibt es nichts zu verteilen.</p>';
+      for (const [d, k] of rx) h += `<div class="row"><label>${esc(d.name)}</label><select data-wzrole="${k}">${W.ROLES.map(([v, l]) => `<option value="${v}" ${(wz.roles[k] || (d.type === 'drum' ? 'drums' : 'none')) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`;
+      const players = devs.map((d, k) => [d, k]).filter(([d]) => d.notesOut);
+      if (players.length) h += `<div class="row"><label>Womit spielst du die Noten für die Synths?</label><select id="wzPlayer"><option value="-1">automatisch</option>${players.map(([d, k]) => `<option value="${k}" ${wz.player === k ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></div>`;
+    } else if (wz.step === 4) {
+      const hubs = DB.DEVICES.filter(d => d.type === 'hub' || d.type === 'thru'), mixers = DB.DEVICES.filter(d => d.type === 'mixer' || d.type === 'interface');
+      h += `<h2>Was hast du schon da?</h2><p class="muted">Damit ich weiß, was ich einplanen kann – und was du noch kaufen müsstest.</p>`;
+      h += `<div class="row"><label>MIDI-Hub / Thru-Box</label><select id="wzHub"><option value="">habe keinen</option>${hubs.map(d => `<option value="${d.id}" ${wz.have.hub === d.id ? 'selected' : ''}>${esc(d.maker + ' ' + d.name)}</option>`).join('')}</select></div>`;
+      h += `<div class="row"><label>Mixer / Audio-Interface</label><select id="wzMixer"><option value="">habe keinen</option>${mixers.map(d => `<option value="${d.id}" ${wz.have.mixer === d.id ? 'selected' : ''}>${esc(d.maker === 'Generisch' ? d.name : d.maker + ' ' + d.name)}</option>`).join('')}</select></div>`;
+      h += `<div class="row"><label>Ich habe Lautsprecher/Studiomonitore</label><input type="checkbox" id="wzMon" ${wz.have.monitors ? 'checked' : ''}></div>`;
+      h += `<div class="row"><label>MIDI-Kabel (5-pol DIN)</label><input type="number" min="0" class="wz-num" id="wzDin" value="${wz.have.din}"></div>`;
+      h += `<div class="row"><label>3,5-mm-Stereo-Klinkenkabel (TRS)</label><input type="number" min="0" class="wz-num" id="wzTrs" value="${wz.have.trs}"></div>`;
+      h += `<div class="row"><label>USB-Kabel</label><input type="number" min="0" class="wz-num" id="wzUsb" value="${wz.have.usb}"></div>`;
+    } else if (wz.step === 5) {
+      h += `<h2>Alles klar!</h2><p>Ich stelle jetzt ${devs.length} Gerät${devs.length > 1 ? 'e' : ''} auf den Tisch, verkabele MIDI und Audio und stelle Master, Slaves und Kanäle ein. Was fehlt, schlage ich dir vor und markiere es gelb.</p><p class="muted">Danach findest du unter „Einstellungen“ für jedes Gerät, was du am echten Gerät einstellen musst.</p>`;
+    }
+    h += `</div><div class="wz-foot"><button class="btn ghost" id="wzClose">Abbrechen</button><div class="spacer"></div>${wz.step > 0 ? '<button class="btn" id="wzBack">Zurück</button>' : ''}${wz.step < 5 ? `<button class="btn primary" id="wzNext" ${canNext ? '' : 'disabled'}>Weiter</button>` : '<button class="btn primary" id="wzBuild">Setup bauen</button>'}</div>`;
+    $('#wizBox').innerHTML = h;
+    const sIn = $('#wzSearch'); if (sIn) { sIn.focus(); sIn.setSelectionRange(sIn.value.length, sIn.value.length); }
+  }
+  function wzCollect() {
+    if (!wz) return;
+    const m = document.querySelector('input[name="wzm"]:checked'); if (m) wz.master = +m.value;
+    document.querySelectorAll('[data-wzrole]').forEach(sl => { wz.roles[sl.dataset.wzrole] = sl.value; });
+    const pl = $('#wzPlayer'); if (pl) wz.player = +pl.value;
+    if ($('#wzHub')) {
+      wz.have.hub = $('#wzHub').value; wz.have.mixer = $('#wzMixer').value; wz.have.monitors = $('#wzMon').checked;
+      wz.have.din = +$('#wzDin').value || 0; wz.have.trs = +$('#wzTrs').value || 0; wz.have.usb = +$('#wzUsb').value || 0;
+    }
+  }
+  function wzBuild() {
+    const devs = wzDevs();
+    devs.forEach((d, k) => { if (d.rx && !wz.roles[k]) wz.roles[k] = d.type === 'drum' ? 'drums' : 'none'; });
+    const out = W.buildSetup({ devices: wz.devices, master: wz.master, roles: wz.roles, player: wz.player, have: { ...wz.have, hub: wz.have.hub || null, mixer: wz.have.mixer || null } }, effDB(), E);
+    snapshot();
+    state = sanitize(out.state);
+    uidN = state.items.length + state.cables.length + 1;
+    sel = null; tab = 'check';
+    commit();
+    shoppingNote = { notes: out.notes, suggested: out.suggested, buy: W.shopping(result.cableList, wz.have) };
+    closeWizard(); renderPanel(); fit();
+    if (isMobile()) { $('#panel').classList.add('open'); }
+    toast('Setup gebaut – schau dir die Prüfung und die Einstellzettel an.');
+  }
+  function onWizardClick(e) {
+    const t = e.target.closest('button') || e.target;
+    if (t.id === 'wzClose') return closeWizard();
+    if (t.id === 'wzNext') { wzCollect(); wz.step++; return renderWizard(); }
+    if (t.id === 'wzBack') { wzCollect(); wz.step--; return renderWizard(); }
+    if (t.id === 'wzBuild') { wzCollect(); return wzBuild(); }
+    if (t.dataset && t.dataset.wzadd) { wz.devices.push(t.dataset.wzadd); return renderWizard(); }
+    if (t.dataset && t.dataset.wzdel !== undefined) { wz.devices.splice(+t.dataset.wzdel, 1); wz.roles = {}; return renderWizard(); }
   }
 
   // ---------- Mobil ----------
@@ -1851,6 +2559,7 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
       if (a === 'export') exportJson();
       if (a === 'import') $('#file').click();
       if (a === 'print') printOut();
+      if (a === 'wizard') openWizard();
     });
     $('#photoFile').onchange = e => {
       const file = e.target.files[0]; e.target.value = '';
@@ -1882,6 +2591,7 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
         e.preventDefault(); tab = 'insp'; renderPanel();
         const btn = $(sel.kind === 'item' ? '#delItem' : '#delCable'); if (btn) btn.click();
       }
+      if (e.key === 'Escape' && wz) { closeWizard(); return; }
       if (e.key === 'Escape') { pendingPort = null; sel = null; renderBoard(); renderPanel(); }
     });
     document.querySelector('.mobile-nav').addEventListener('click', e => {
@@ -1893,6 +2603,22 @@ table.list td.n { font-family: var(--mono); color: var(--cyan); width: 36px; }
       if (m !== 'lib' && m !== 'board') { tab = m; renderPanel(); }
     });
     document.querySelectorAll('.sheet-close').forEach(b => b.onclick = closeSheets);
+    $('#wizBox').addEventListener('click', onWizardClick);
+    $('#wizBox').addEventListener('input', e => { if (e.target.id === 'wzSearch') { wz.q = e.target.value; renderWizard(); } });
+    $('#wizBtn').onclick = openWizard;
+    $('#beginner').onchange = e => {
+      beginner = e.target.checked;
+      try { localStorage.setItem('w1r3d-beginner', beginner ? '1' : '0'); } catch (err) { /* egal */ }
+      renderPanel();
+      if (beginner && !state.items.length) openWizard();
+    };
+    document.querySelector('.layer-tools').addEventListener('click', e => {
+      const b = e.target.closest('[data-layer]'); if (!b) return;
+      layer = b.dataset.layer;
+      document.querySelectorAll('[data-layer]').forEach(x => x.classList.toggle('on', x === b));
+      renderBoard();
+    });
+    if (beginner && !state.items.length) openWizard();
   }
 
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', init) : init();

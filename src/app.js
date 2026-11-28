@@ -1,6 +1,6 @@
 /* W1R3D – Oberfläche: Bibliothek, Tisch, Verkabelung, Panel */
 (function () {
-  const DB = window.W1R3D_DEVICES, E = window.W1R3D_ENGINE, R = window.W1R3D_RENDER;
+  const DB = window.W1R3D_DEVICES, E = window.W1R3D_ENGINE, R = window.W1R3D_RENDER, W = window.W1R3D_WIZARD;
   const $ = s => document.querySelector(s);
   const NS = 'http://www.w3.org/2000/svg';
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -14,6 +14,10 @@
   let pendingPort = null;
   let playing = false;
   let showInfo = false;
+  let layer = 'all'; // all | midi | audio
+  let beginner = false;
+  try { beginner = localStorage.getItem('w1r3d-beginner') === '1'; } catch (e) { /* egal */ }
+  let shoppingNote = null;
   let tab = 'check';
   const history = [];
   let uidN = 1;
@@ -36,6 +40,7 @@
     return { ...DB, BY_ID };
   }
   const dev = it => effDev(it.dev);
+  const role = it => E.roleOf(it, dev(it));
   const item = uid => state.items.find(i => i.uid === uid);
   function newUid(prefix) { let u; do { u = prefix + (uidN++); } while (state.items.some(i => i.uid === u) || state.cables.some(c => c.id === u)); return u; }
 
@@ -59,6 +64,7 @@
     s.cables = (s.cables || []).filter(c => ids.has(c.from.uid) && ids.has(c.to.uid)
       && devOf(c.from.uid).ports.some(p => p.id === c.from.port) && devOf(c.to.uid).ports.some(p => p.id === c.to.port));
     s.dims = s.dims || {};
+    s.suggested = (s.suggested || []).filter(u => ids.has(u));
     s.table = s.table || { w: 160, d: 80 };
     return s;
   }
@@ -81,15 +87,22 @@
 
   // ---------- Bibliothek ----------
   let libFilter = 'all', libQuery = '';
-  const FILTERS = [['all', 'Alle'], ['synth', 'Synths'], ['keys', 'Keyboards'], ['drum', 'Drums'], ['groove', 'Grooveboxen'], ['seq', 'Sequencer'], ['ctrl', 'Controller'], ['route', 'MIDI-Verteiler']];
+  const FILTERS = [['all', 'Alle'], ['synth', 'Synths'], ['keys', 'Keyboards'], ['drum', 'Drums'], ['groove', 'Grooveboxen'], ['seq', 'Sequencer'], ['ctrl', 'Controller'], ['route', 'MIDI-Verteiler'], ['audio', 'Mixer & Audio']];
 
   function portBadges(d) {
     const cnt = {};
-    for (const p of d.ports) {
+    for (const p of d.ports.filter(p => !E.isAudio(p))) {
       const k = p.con === 'usb' ? (p.dir === 'host' ? 'USB-Host' : 'USB') : `${p.con === 'trs' ? 'TRS-' + p.trs + ' ' : ''}${p.label.replace(/ [A-H0-9]$/, '')}`;
       cnt[k] = (cnt[k] || { n: 0, c: p.con }); cnt[k].n++;
     }
-    return Object.entries(cnt).map(([k, v]) => `<span class="b ${v.c}">${v.n > 1 ? v.n + '× ' : ''}${esc(k)}</span>`).join('') + (d.checked ? '' : '<span class="b unk" title="Anschlüsse noch nicht mit dem Handbuch abgeglichen">ungeprüft</span>');
+    const ao = d.ports.filter(p => p.dir === 'aout'), ai = d.ports.filter(p => p.dir === 'ain');
+    let aud = '';
+    if (d.type === 'mixer' || d.type === 'interface') { const m = ai.filter(p => !p.stereo).length, st = ai.filter(p => p.stereo).length / 2; aud = `${m ? m + '× Mono' : ''}${m && st ? ' + ' : ''}${st ? st + '× Stereo' : ''} Kanäle`; }
+    else if (d.type === 'monitor') aud = 'Eingang L/R';
+    else if (ao.some(p => p.ch === 'ST')) aud = 'Audio 3,5 mm Stereo';
+    else if (ao.some(p => p.ch === 'L')) aud = `Audio L/R${ao[0].bal ? ' symm.' : ''}`;
+    else if (ao.length) aud = `Audio Mono${ao[0].bal ? ' symm.' : ''}${ao[0].con === 'j35' ? ' 3,5 mm' : ''}`;
+    return Object.entries(cnt).map(([k, v]) => `<span class="b ${v.c}">${v.n > 1 ? v.n + '× ' : ''}${esc(k)}</span>`).join('') + (aud ? `<span class="b aud">${esc(aud)}</span>` : '') + (d.checked ? '' : '<span class="b unk" title="Anschlüsse noch nicht mit dem Handbuch abgeglichen">ungeprüft</span>');
   }
 
   function thumb(d, fine) {
@@ -114,7 +127,7 @@
   function renderLib() {
     const q = libQuery.trim().toLowerCase();
     const list = DB.DEVICES.filter(d => {
-      if (libFilter === 'route' ? !d.router : (libFilter !== 'all' && d.type !== libFilter)) return false;
+      if (libFilter === 'route' ? !d.router : libFilter === 'audio' ? !d.audioDev : (libFilter !== 'all' && d.type !== libFilter)) return false;
       return !q || (d.maker + ' ' + d.name).toLowerCase().includes(q);
     });
     const groups = {};
@@ -157,7 +170,7 @@
     sel = { kind: 'item', id: it.uid };
     commit();
     if (isMobile()) closeSheets();
-    toast(`${d.name} liegt auf dem Tisch.${it.s.clockSend ? ' Es ist jetzt der Taktgeber.' : ''}`);
+    toast(`${d.name} liegt auf dem Tisch.${role(it) === 'master' ? ' Es ist jetzt der Master.' : ''}`);
   }
 
   // ---------- Board ----------
@@ -190,18 +203,19 @@
   }
   function conOfCable(c) {
     const pf = dev(item(c.from.uid)).ports.find(p => p.id === c.from.port), pt = dev(item(c.to.uid)).ports.find(p => p.id === c.to.port);
+    if (E.isAudio(pf)) return 'audio';
     if (pf.con === 'usb') return 'usb';
     if (pf.con === 'trs' || pt.con === 'trs') return 'trs';
     return 'din';
   }
 
   function issueMarks() {
-    const err = new Set(), warn = new Set(), badCables = new Set();
+    const err = new Set(), warn = new Set(), badCables = new Set(), warnCables = new Set();
     for (const i of result.issues) {
       if (i.level === 'red') { i.uids.forEach(u => err.add(u)); i.cables.forEach(c => badCables.add(c)); }
-      if (i.level === 'yellow') i.uids.forEach(u => warn.add(u));
+      if (i.level === 'yellow') { i.uids.forEach(u => warn.add(u)); i.cables.forEach(c => warnCables.add(c)); }
     }
-    return { err, warn, badCables };
+    return { err, warn, badCables, warnCables };
   }
 
   function renderBoard() {
@@ -217,8 +231,9 @@
     const clockHear = new Set(), dead = new Set();
     if (playing) {
       for (const it of state.items) {
-        if (result.hears.get(it.uid).some(h => h.kind === 'clock') || (it.s.clockSend && dev(it).clock.send)) clockHear.add(it.uid);
-        else if (dev(it).seq && dev(it).clock.recv) dead.add(it.uid);
+        const r = role(it);
+        if (r === 'master' || (r === 'slave' && result.hears.get(it.uid).some(h => h.kind === 'clock'))) clockHear.add(it.uid);
+        else if (r === 'slave' && (dev(it).seq || dev(it).notesOut)) dead.add(it.uid);
       }
     }
     for (const it of state.items) {
@@ -230,7 +245,12 @@
       if (clockHear.has(it.uid)) cls.push('beat');
       if (dead.has(it.uid)) cls.push('dead');
       s += `<g class="${cls.join(' ')}" data-uid="${it.uid}" transform="translate(${it.x} ${it.y})">${devVisual(d, true)}<rect class="outline" x="-0.4" y="-0.4" width="${d.w + 0.8}" height="${d.d + 0.8}" rx="1.2"/>`;
-      if (it.s.clockSend && d.clock.send) s += `<g transform="translate(${d.w - 4.2} ${d.d + 0.9})"><rect width="4.2" height="1.6" rx="0.4" fill="#22d3ee"/><text x="2.1" y="1.15" font-size="0.95" text-anchor="middle" fill="#001014" font-weight="700" font-family="sans-serif">MASTER</text></g>`;
+      const r = role(it);
+      if (!d.router && !d.audioDev && (d.clock.send || d.clock.recv)) {
+        const col = r === 'master' ? '#22d3ee' : r === 'slave' ? '#2b3945' : '#1a1f24', txt = r === 'master' ? 'MASTER' : r === 'slave' ? 'SLAVE' : 'FREI';
+        s += `<g transform="translate(${d.w - 4.6} ${d.d + 0.9})"><rect width="4.6" height="1.6" rx="0.4" fill="${col}" stroke="#22d3ee" stroke-opacity="${r === 'master' ? 0 : 0.5}" stroke-width="0.08"/><text x="2.3" y="1.15" font-size="0.9" text-anchor="middle" fill="${r === 'master' ? '#001014' : '#cfe8ee'}" font-weight="700" font-family="sans-serif">${txt}</text></g>`;
+      }
+      if ((state.suggested || []).includes(it.uid)) s += `<rect x="-0.9" y="-0.9" width="${d.w + 1.8}" height="${d.d + 1.8}" rx="1.4" fill="none" stroke="#facc15" stroke-width="0.25" stroke-dasharray="1 0.6"/><g transform="translate(0 ${d.d + 0.9})"><rect width="6.4" height="1.6" rx="0.4" fill="#facc15"/><text x="3.2" y="1.15" font-size="0.9" text-anchor="middle" fill="#201a00" font-weight="700" font-family="sans-serif">VORSCHLAG</text></g>`;
       s += `</g>`;
     }
     // Kabel
@@ -238,9 +258,10 @@
       const F = item(c.from.uid), Tt = item(c.to.uid);
       const a = E.portPos(F, dev(F), c.from.port), b = E.portPos(Tt, dev(Tt), c.to.port);
       const p = cablePath(a, b), con = conOfCable(c);
+      if (layer === 'midi' && con === 'audio' || layer === 'audio' && con !== 'audio') continue;
       const isSel = sel && sel.kind === 'cable' && sel.id === c.id;
       s += `<path class="cable shadow" d="${p}" transform="translate(0.15 0.3)"/>`;
-      s += `<path class="cable main ${con} ${marks.badCables.has(c.id) ? 'broken' : ''} ${isSel ? 'sel' : ''}" d="${p}"/>`;
+      s += `<path class="cable main ${con} ${c.jack === 'TS' && con === 'audio' ? 'ts' : ''} ${marks.badCables.has(c.id) ? 'broken' : marks.warnCables.has(c.id) ? 'warnc' : ''} ${isSel ? 'sel' : ''}" d="${p}"/>`;
       if (playing && (result.carry[c.id] || []).includes('clock')) s += `<path class="cable flow" d="${p}"/>`;
       s += `<path class="cable hit" data-cable="${c.id}" d="${p}"><title>${esc(cableTitle(c))}</title></path>`;
     }
@@ -249,9 +270,11 @@
       const d = dev(it);
       const dense = d.w / (d.ports.length + 1) < 2.6;
       d.ports.forEach((p, pi) => {
+        const au = E.isAudio(p);
+        if (layer === 'midi' && au || layer === 'audio' && !au) return;
         const pos = E.portPos(it, d, p.id), k = it.uid + '|' + p.id;
         const ly = pos.y - 1.35 - (dense && pi % 2 ? 1.0 : 0);
-        const cls = `port ${p.con} ${used.has(k) ? 'used' : ''} ${pendingPort && pendingPort.uid === it.uid && pendingPort.port === p.id ? 'pending' : ''}`;
+        const cls = `port ${au ? 'audio' : p.con} ${used.has(k) ? 'used' : ''} ${pendingPort && pendingPort.uid === it.uid && pendingPort.port === p.id ? 'pending' : ''}`;
         const lbl = p.con === 'trs' ? `${p.label}·${p.trs}` : p.label;
         s += `<g class="${cls}" data-puid="${it.uid}" data-port="${p.id}"><circle class="hit" cx="${pos.x}" cy="${pos.y}" r="1.6"/><circle class="ring" cx="${pos.x}" cy="${pos.y}" r="0.95"/><circle class="jack" cx="${pos.x}" cy="${pos.y}" r="0.62"/><text x="${pos.x}" y="${ly}" text-anchor="middle">${esc(lbl)}</text><title>${esc(d.name + ' · ' + p.label + ' (' + E.describeCon(p) + ')')}</title></g>`;
       });
@@ -265,7 +288,8 @@
     const F = item(c.from.uid), T = item(c.to.uid);
     const pf = dev(F).ports.find(p => p.id === c.from.port), pt = dev(T).ports.find(p => p.id === c.to.port);
     const car = (result && result.carry[c.id]) || [];
-    return `${dev(F).name} ${pf.label} → ${dev(T).name} ${pt.label}${car.length ? ' · trägt: ' + car.map(k => k === 'clock' ? 'Clock/Start/Stop' : 'Noten').join(', ') : ' · trägt nichts'}`;
+    const what = { clock: 'Clock/Start/Stop', notes: 'Noten', audio: 'Audio' };
+    return `${dev(F).name} ${pf.label} → ${dev(T).name} ${pt.label}${car.length ? ' · trägt: ' + car.map(k => what[k]).join(', ') : ' · trägt nichts'}`;
   }
 
   // ---------- Zeiger-Bedienung ----------
@@ -359,12 +383,16 @@
     const pa = dev(A).ports.find(p => p.id === a.port), pb = dev(B).ports.find(p => p.id === b.port);
     const r = E.canConnect(a, pa, b, pb);
     if (!r.ok) return toast(r.reason, true);
-    const busy = [a, b].find(x => state.cables.some(c => (c.from.uid === x.uid && c.from.port === x.port) || (c.to.uid === x.uid && c.to.port === x.port)));
+    const busyCount = x => state.cables.filter(c => (c.from.uid === x.uid && c.from.port === x.port) || (c.to.uid === x.uid && c.to.port === x.port)).length;
+    // Stereo-3,5-mm-Ausgang darf zwei Kabel haben (Y-Kabel: links + rechts)
+    const busy = [[a, pa], [b, pb]].map(([x, p]) => busyCount(x) >= (p.ch === 'ST' ? 2 : 1) ? x : null).find(Boolean);
     if (busy) return toast('Diese Buchse ist schon belegt. Tipp das Kabel an und entferne es zuerst.', true);
     snapshot();
     const pf = r.from === a ? pa : pb, pt = r.from === a ? pb : pa;
     const c = { id: newUid('k'), from: { uid: r.from.uid, port: r.from.port }, to: { uid: r.to.uid, port: r.to.port } };
-    if ((pf.con === 'trs') !== (pt.con === 'trs') && pf.con !== 'usb') c.adapter = 'A';
+    Object.assign(c, E.defaultCable(pf, pt));
+    // Bewusst Typ A als Startwert, damit der Nutzer prüft, ob sein Adapter passt
+    if (c.adapter) c.adapter = 'A';
     state.cables.push(c);
     sel = { kind: 'cable', id: c.id };
     commit();
@@ -378,6 +406,8 @@
     if (!fx) return;
     snapshot();
     if (fx.type === 'adapter') state.cables.find(c => c.id === fx.cable).adapter = fx.value;
+    if (fx.type === 'cable') state.cables.find(c => c.id === fx.cable)[fx.key] = fx.value;
+    if (fx.type === 'master') { history.pop(); return setMaster(fx.uid); }
     if (fx.type === 'set') {
       const it = item(fx.uid);
       if (fx.key === 'portMode') it.s.portMode[fx.port] = fx.value; else it.s[fx.key] = fx.value;
@@ -397,7 +427,12 @@
   }
   function setMaster(uid) {
     snapshot();
-    for (const it of state.items) it.s.clockSend = it.uid === uid && dev(it).clock.send;
+    for (const it of state.items) {
+      const d = dev(it); delete it.s.clockSend;
+      if (d.router || d.audioDev) continue;
+      if (it.uid === uid && d.clock.send) it.s.clock = 'master';
+      else if (role(it) === 'master' || !it.s.clock) it.s.clock = d.clock.recv ? 'slave' : 'free';
+    }
     commit();
   }
 
@@ -405,6 +440,7 @@
   function renderPanel() {
     const r = result.issues;
     const nr = r.filter(i => i.level === 'red').length, ny = r.filter(i => i.level === 'yellow').length, ng = r.filter(i => i.level === 'green').length;
+    const nt = r.filter(i => i.level === 'tip' && (!i.quiet || beginner)).length;
     $('#tabs').innerHTML = [['check', `Prüfung${nr ? `<span class="n r">${nr}</span>` : ny ? `<span class="n y">${ny}</span>` : ''}`], ['cables', 'Kabel'], ['sheets', 'Einstellungen'], ['insp', 'Gerät']]
       .map(([k, l]) => `<button class="tab ${tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('');
     const mn = $('#mnavCheck'); if (mn) mn.innerHTML = 'Prüfung' + (nr ? `<span class="n">${nr}</span>` : '');
@@ -412,11 +448,19 @@
     if (tab === 'check') {
       if (!state.items.length) h = '<p class="muted">Leg Geräte auf den Tisch und verkabel sie. Hier siehst du dann sofort, ob Clock, Start/Stop und Noten ankommen.</p>';
       else {
-        h += `<div class="summary"><div class="sum r"><b>${nr}</b><span>Fehler</span></div><div class="sum y"><b>${ny}</b><span>Hinweise</span></div><div class="sum g"><b>${ng}</b><span>passt</span></div></div>`;
+        h += `<div class="summary"><div class="sum r"><b>${nr}</b><span>Fehler</span></div><div class="sum y"><b>${ny}</b><span>Hinweise</span></div><div class="sum t"><b>${nt}</b><span>Tipps</span></div><div class="sum g"><b>${ng}</b><span>passt</span></div></div>`;
+        if (shoppingNote) h += `<div class="issue tip"><h4><span class="dot tip"></span>Dein Setup vom Assistenten</h4><p>${shoppingNote.notes.map(esc).join('<br>')}</p>${shoppingNote.suggested.length ? `<div class="tip"><b>Vorgeschlagen (gelb markiert):</b><br>${shoppingNote.suggested.map(x => `${esc(x.name)} – ${esc(x.why)}`).join('<br>')}</div>` : ''}${shoppingNote.buy.length ? `<div class="tip"><b>Das brauchst du noch:</b><br>${shoppingNote.buy.map(esc).join('<br>')}</div>` : '<div class="tip">Kabel: Du hast alles, was du brauchst.</div>'}<div class="fix"><button class="btn small" id="closeNote">Ausblenden</button></div></div>`;
         if (!nr && !ny && state.cables.length) h += '<div class="issue green"><h4><span class="dot green"></span>Setup sieht gut aus</h4><p>Keine Fehler gefunden. Drück oben auf „▶ Start“, um den Signalweg zu sehen.</p></div>';
+        const mc = result.masterCompare || [];
+        if (mc.length >= 2) {
+          const cur = state.items.find(it => role(it) === 'master');
+          h += `<details class="mtest" ${beginner ? 'open' : ''}><summary>Master testen – welches Gerät gibt den Takt am besten vor?</summary><table class="list"><tr><th>Als Master</th><th>Fehler</th><th>synchron</th><th></th></tr>${mc.map((m, k) => `<tr><td>${esc(m.name)}${k === 0 ? ' <span class="best">beste Wahl</span>' : ''}</td><td class="${m.red ? 'bad' : 'good'}">${m.red}</td><td>${m.synced}</td><td>${cur && cur.uid === m.uid ? '<span class="muted">aktiv</span>' : `<button class="btn small" data-master="${m.uid}">Testen</button>`}</td></tr>`).join('')}</table><div class="muted">„Testen“ stellt das Gerät als Master ein, alle anderen werden Slave. Mit ↶ kommst du zurück.</div></details>`;
+        }
         r.forEach((i, k) => {
           if (i.level === 'info' && (!showInfo || i.quiet && !showInfo)) return;
-          h += `<div class="issue ${i.level}" data-issue="${k}"><h4><span class="dot ${i.level}"></span>${esc(i.title)}</h4><p>${esc(i.text)}</p>${i.tip ? `<div class="tip">${esc(i.tip)}</div>` : ''}${i.fix ? `<div class="fix"><button class="btn small primary" data-fix="${k}">${esc(i.fix.label)}</button></div>` : ''}</div>`;
+          if (i.quiet && i.level === 'tip' && !beginner) return;
+          const gl = beginner && i.topic && E.GLOSSARY[i.topic] ? `<details class="gloss"><summary>Was heißt das?</summary>${esc(E.GLOSSARY[i.topic])}</details>` : '';
+          h += `<div class="issue ${i.level}" data-issue="${k}"><h4><span class="dot ${i.level}"></span>${i.level === 'tip' ? 'Tipp: ' : ''}${esc(i.title)}</h4><p>${esc(i.text)}</p>${i.tip ? `<div class="tip">${esc(i.tip)}</div>` : ''}${gl}${i.fix ? `<div class="fix"><button class="btn small primary" data-fix="${k}">${esc(i.fix.label)}</button></div>` : ''}</div>`;
         });
         const ni = r.filter(i => i.level === 'info').length;
         h += `<label class="toggle-row"><input type="checkbox" id="showInfo" ${showInfo ? 'checked' : ''}> ${ni} Infos anzeigen (z. B. ungeprüfte Gerätedaten)</label>`;
@@ -425,7 +469,10 @@
       const cl = result.cableList;
       if (!cl.length) h = '<p class="muted">Noch keine Kabel geplant.</p>';
       else {
-        h += '<table class="list"><tr><th>Anz.</th><th>Kabel / Adapter</th><th>Länge</th></tr>' + cl.map(c => `<tr><td class="n">${c.n}×</td><td>${esc(c.label)}</td><td>${c.len ? (c.len >= 100 ? (c.len / 100).toString().replace('.', ',') + ' m' : c.len + ' cm') : '–'}</td></tr>`).join('') + '</table>';
+        const row = c => `<tr><td class="n">${c.n}×</td><td>${esc(c.label)}</td><td>${c.len ? (c.len >= 100 ? (c.len / 100).toString().replace('.', ',') + ' m' : c.len + ' cm') : '–'}</td></tr>`;
+        const midi = cl.filter(c => !c.audio), aud = cl.filter(c => c.audio);
+        if (midi.length) h += '<h5 class="sub">MIDI</h5><table class="list"><tr><th>Anz.</th><th>Kabel / Adapter</th><th>Länge</th></tr>' + midi.map(row).join('') + '</table>';
+        if (aud.length) h += '<h5 class="sub">Audio</h5><table class="list"><tr><th>Anz.</th><th>Kabel</th><th>Länge</th></tr>' + aud.map(row).join('') + '</table>';
         h += '<p class="muted">Längen sind aus den Abständen auf dem Tisch geschätzt, mit etwas Reserve, und auf übliche Kabellängen aufgerundet.</p><div class="actions"><button class="btn" id="copyList">Einkaufsliste kopieren</button></div>';
       }
     } else if (tab === 'sheets') {
@@ -450,8 +497,19 @@
       const pf = dev(F).ports.find(p => p.id === c.from.port), pt = dev(T).ports.find(p => p.id === c.to.port);
       const car = result.carry[c.id] || [];
       let h = `<div class="insp"><h3>Kabel</h3><div class="mk">${esc(dev(F).name)} · ${esc(pf.label)} (${E.describeCon(pf)}) → ${esc(dev(T).name)} · ${esc(pt.label)} (${E.describeCon(pt)})</div>`;
-      h += `<div class="row"><label>Trägt</label><span>${car.length ? car.map(k => k === 'clock' ? 'Clock + Start/Stop' : 'Noten').join(', ') : '<span class="muted">nichts</span>'}</span></div>`;
-      if (c.adapter) h += `<div class="row"><label>TRS-Adapter</label><select data-cset="adapter"><option ${c.adapter === 'A' ? 'selected' : ''}>A</option><option ${c.adapter === 'B' ? 'selected' : ''}>B</option></select></div>`;
+      const what = { clock: 'Clock + Start/Stop', notes: 'Noten', audio: 'Audio' };
+      h += `<div class="row"><label>Trägt</label><span>${car.length ? car.map(k => what[k]).join(', ') : '<span class="muted">nichts</span>'}</span></div>`;
+      const opt = (key, val, list) => `<select data-cset="${key}">${list.map(([v, l]) => `<option value="${v}" ${String(val) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+      if (E.isAudio(pf)) {
+        const list = pf.ch === 'ST' ? [['Y', 'Y-Kabel (Stereo → 2 × Mono)'], ['TS', 'Normales Kabel (nur links)']] : [['TS', 'TS – Mono, unsymmetrisch'], ['TRS', 'TRS – symmetrisch']];
+        h += `<div class="row"><label>Kabeltyp</label>${opt('jack', c.jack || 'TS', list)}</div>`;
+        h += `<div class="muted">${pf.bal ? 'Ausgang symmetrisch' : 'Ausgang unsymmetrisch'} · ${pt.bal ? 'Eingang symmetrisch' : 'Eingang unsymmetrisch'}. Symmetrisch (TRS) lohnt sich nur, wenn beide Seiten symmetrisch sind.</div>`;
+      } else if (pf.con !== 'usb') {
+        const trsF = pf.con === 'trs', trsT = pt.con === 'trs';
+        if (trsF || trsT) h += `<div class="row"><label>Klinkenkabel</label>${opt('jack', c.jack || 'TRS', [['TRS', 'TRS (Stereo, 3 Kontakte)'], ['TS', 'TS (Mono, 2 Kontakte)']])}</div>`;
+        if (trsF !== trsT) h += `<div class="row"><label>Adapter TRS → DIN</label>${opt('adapter', c.adapter || 'A', [['A', 'MIDI Typ A'], ['B', 'MIDI Typ B']])}</div><div class="muted">Die Buchse am Gerät ist Typ ${(trsF ? pf : pt).trs}.</div>`;
+        if (trsF && trsT) h += `<div class="row"><label>A↔B-Konverter dazwischen</label>${sw(!!c.conv, 'data-csw="conv"')}</div><div class="muted">${pf.trs === pt.trs ? `Beide Seiten Typ ${pf.trs} – kein Konverter nötig.` : `Typ ${pf.trs} → Typ ${pt.trs}: Konverter nötig.`}</div>`;
+      }
       h += `<div class="actions"><button class="btn danger" id="delCable">Kabel entfernen</button></div></div>`;
       return h;
     }
@@ -462,7 +520,11 @@
     const base = DB.BY_ID[d.id];
     h += `<div class="row" style="display:block"><label>Maße (Breite × Tiefe)</label><div class="dims"><input type="number" step="0.1" min="3" data-dim="w" value="${d.w}"> × <input type="number" step="0.1" min="3" data-dim="d" value="${d.d}"> cm ${d.custom ? `<button class="btn small" id="resetDims">Original (${base.w} × ${base.d})</button>` : ''}</div><div class="muted">${d.custom ? 'Von dir angepasst – gilt für alle Geräte dieses Modells in diesem Setup.' : base.dimsChecked ? 'Laut Herstellerangabe.' : 'Ungefähr – bitte nachmessen und hier eintragen, damit der Plan genau passt.'}</div></div>`;
     h += `<div class="row" style="display:block"><label>Eigenes Foto</label><div class="muted" style="margin:4px 0 8px">Fotografier dein Gerät gerade von oben. Es wird auf die echten Maße zugeschnitten und bleibt nur in diesem Browser.</div><div class="actions" style="margin-top:0"><button class="btn small" id="photoBtn">${photos[d.id] ? 'Foto ersetzen' : 'Foto wählen'}</button>${photos[d.id] ? '<button class="btn small" id="photoRot">Drehen ↻</button><button class="btn small danger" id="photoDel">Foto entfernen</button>' : ''}</div></div>`;
-    if (d.clock.send) h += `<div class="row"><label>Taktgeber (sendet Clock)</label>${sw(it.s.clockSend, 'data-set="clockSend"')}</div>`;
+    if (!d.router && !d.audioDev && (d.clock.send || d.clock.recv)) {
+      const r = role(it);
+      const b = (v, l, ok) => `<button class="seg ${r === v ? 'on' : ''}" data-role="${v}" ${ok ? '' : 'disabled title="Kann dieses Gerät nicht"'}>${l}</button>`;
+      h += `<div class="row" style="display:block"><label>Takt-Rolle</label><div class="segs">${b('master', 'Master', d.clock.send)}${b('slave', 'Slave', d.clock.recv)}${b('free', 'Frei', true)}</div><div class="muted">${r === 'master' ? 'Gibt den Takt vor – hier drückst du auf Start.' : r === 'slave' ? 'Folgt dem Takt und Start/Stop vom Master.' : 'Ignoriert den Takt und läuft im eigenen Tempo.'}${!d.clock.send ? ' Kann selbst keine Clock senden.' : ''}${!d.clock.recv ? ' Kann keine MIDI-Clock empfangen.' : ''}</div></div>`;
+    }
     if (d.rx) h += `<div class="row"><label>Empfangskanal</label><select data-set="rxCh">${Array.from({ length: 16 }, (_, k) => `<option ${it.s.rxCh === k + 1 ? 'selected' : ''}>${k + 1}</option>`).join('')}</select></div>`;
     if (d.notesOut) h += `<div class="row" style="display:block"><label>Sendet Noten auf Kanal</label><div class="chs">${Array.from({ length: 16 }, (_, k) => `<button data-tx="${k + 1}" class="${it.s.txCh.includes(k + 1) ? 'on' : ''}">${k + 1}</button>`).join('')}</div></div>`;
     if (d.softThru) h += `<div class="row"><label>Soft-Thru (Out reicht Eingang weiter)</label>${sw(it.s.softThru, 'data-set="softThru"')}</div>`;
@@ -486,6 +548,14 @@
     const iss = t.closest('[data-issue]');
     if (iss) { flash(result.issues[+iss.dataset.issue].uids); return; }
     if (t.id === 'showInfo') { showInfo = t.checked; renderPanel(); return; }
+    if (t.id === 'closeNote') { shoppingNote = null; renderPanel(); return; }
+    if (t.dataset.master) { setMaster(t.dataset.master); toast('Neuer Master: ' + dev(item(t.dataset.master)).name); return; }
+    if (t.dataset.role && !t.disabled) {
+      const it = item(sel.id);
+      if (t.dataset.role === 'master') return setMaster(it.uid);
+      snapshot(); it.s.clock = t.dataset.role; delete it.s.clockSend; commit(); return;
+    }
+    if (t.dataset.csw) { const c = state.cables.find(x => x.id === sel.id); snapshot(); c[t.dataset.csw] = !c[t.dataset.csw]; commit(); return; }
     if (t.id === 'copyList') {
       const txt = result.cableList.map(c => `${c.n}× ${c.label}${c.len ? ' – ' + (c.len >= 100 ? c.len / 100 + ' m' : c.len + ' cm') : ''}`).join('\n');
       copy(txt, 'Einkaufsliste kopiert.'); return;
@@ -499,7 +569,6 @@
     if (t.id === 'dupItem') { const it = item(sel.id); addDevice(it.dev); return; }
     if (t.dataset.set && t.classList.contains('sw')) {
       const it = item(sel.id), k = t.dataset.set;
-      if (k === 'clockSend') { if (!it.s.clockSend) return setMaster(it.uid); snapshot(); it.s.clockSend = false; commit(); return; }
       snapshot(); it.s[k] = !it.s[k]; commit(); return;
     }
     if (t.dataset.pm) { const it = item(sel.id); snapshot(); it.s.portMode[t.dataset.pm] = it.s.portMode[t.dataset.pm] === 'thru' ? 'out' : 'thru'; commit(); return; }
@@ -526,7 +595,7 @@
       commit(); return;
     }
     if (t.dataset.set === 'rxCh') { const it = item(sel.id); snapshot(); it.s.rxCh = +t.value; commit(); }
-    if (t.dataset.cset === 'adapter') { const c = state.cables.find(x => x.id === sel.id); snapshot(); c.adapter = t.value; commit(); }
+    if (t.dataset.cset) { const c = state.cables.find(x => x.id === sel.id); snapshot(); c[t.dataset.cset] = t.value; commit(); }
   }
 
   function flash(uids) {
@@ -536,8 +605,10 @@
 
   // ---------- Kopfzeile ----------
   function renderTop() {
-    const senders = state.items.filter(it => dev(it).clock.send);
-    const cur = state.items.find(it => it.s.clockSend && dev(it).clock.send);
+    const senders = state.items.filter(it => dev(it).clock.send && !dev(it).router && !dev(it).audioDev);
+    $('#beginner').checked = beginner;
+    $('#beginner').checked = beginner;
+    const cur = state.items.find(it => role(it) === 'master' && !dev(it).router && !dev(it).audioDev);
     $('#master').innerHTML = `<option value="">– keiner –</option>` + senders.map(it => `<option value="${it.uid}" ${cur && cur.uid === it.uid ? 'selected' : ''}>${esc(dev(it).name)}</option>`).join('');
     $('#setupName').value = state.name || '';
     $('#tw').value = state.table.w; $('#td').value = state.table.d;
@@ -583,7 +654,7 @@
 
   // ---------- Beispiel ----------
   function example() {
-    const s = blank(); s.name = 'Beispiel: Digitakt-Setup'; s.table = { w: 170, d: 90 };
+    const s = blank(); s.name = 'Beispiel: Digitakt-Setup'; s.table = { w: 205, d: 92 };
     const put = (uid, id, x, y, ov) => { const d = DB.BY_ID[id]; const it = { uid, dev: id, x, y, s: E.defaultSettings(d, s.items, DB) }; Object.assign(it.s, ov || {}); s.items.push(it); };
     put('g1', 'elektron-digitakt-ii', 66, 46);
     put('g2', 'korg-minilogue-xd', 8, 44);
@@ -591,7 +662,8 @@
     put('g4', 'roland-tr-8s', 120, 46);
     put('g5', 'generisch-midi-hub-4-4', 70, 20);
     put('g6', 'behringer-model-d', 116, 14, { rxCh: 3 });
-    put('g7', 'arturia-keystep', 64, 72, { clockSend: false });
+    put('g7', 'arturia-keystep', 64, 72, { clock: 'slave' });
+    put('g8', 'generisch-mixer-10-kanale-2-mono-4-stereo', 170, 10);
     s.items.find(i => i.uid === 'g7').s.txCh = [2];
     s.items.find(i => i.uid === 'g1').s.txCh = [1, 2, 4];
     // Hub: Eingang 2 (KeyStep) nicht zurück an Ausgang 4 (KeyStep), sonst Schleife
@@ -603,9 +675,104 @@
       { id: 'k4', from: { uid: 'g5', port: 'o2' }, to: { uid: 'g4', port: 'i' } },
       { id: 'k5', from: { uid: 'g5', port: 'o3' }, to: { uid: 'g6', port: 'i' } },
       { id: 'k6', from: { uid: 'g7', port: 'o' }, to: { uid: 'g5', port: 'i2' } },
-      { id: 'k7', from: { uid: 'g5', port: 'o4' }, to: { uid: 'g7', port: 'i' } }
+      { id: 'k7', from: { uid: 'g5', port: 'o4' }, to: { uid: 'g7', port: 'i' } },
+      // Audio zum Mixer (volca absichtlich mit normalem Kabel in einen Mono-Kanal)
+      { id: 'a1', from: { uid: 'g3', port: 'S35' }, to: { uid: 'g8', port: 'c1' }, jack: 'TS' },
+      { id: 'a2', from: { uid: 'g6', port: 'M' }, to: { uid: 'g8', port: 'c2' }, jack: 'TS' },
+      { id: 'a3', from: { uid: 'g1', port: 'Lb' }, to: { uid: 'g8', port: 'c3L' }, jack: 'TS' },
+      { id: 'a4', from: { uid: 'g1', port: 'Rb' }, to: { uid: 'g8', port: 'c3R' }, jack: 'TS' },
+      { id: 'a5', from: { uid: 'g2', port: 'L' }, to: { uid: 'g8', port: 'c4L' }, jack: 'TS' },
+      { id: 'a6', from: { uid: 'g2', port: 'R' }, to: { uid: 'g8', port: 'c4R' }, jack: 'TS' },
+      { id: 'a7', from: { uid: 'g4', port: 'L' }, to: { uid: 'g8', port: 'c5L' }, jack: 'TS' },
+      { id: 'a8', from: { uid: 'g4', port: 'R' }, to: { uid: 'g8', port: 'c5R' }, jack: 'TS' }
     ];
     return s;
+  }
+
+
+  // ---------- Einsteiger-Assistent ----------
+  let wz = null;
+  function openWizard() {
+    wz = { step: 0, devices: state.items.filter(it => !dev(it).router && !dev(it).audioDev).map(it => it.dev), q: '', master: -1, roles: {}, player: -1, have: { hub: '', mixer: '', monitors: false, din: 0, trs: 0, usb: 0 } };
+    $('#wiz').classList.add('open'); renderWizard();
+  }
+  function closeWizard() { $('#wiz').classList.remove('open'); wz = null; }
+  function wzDevs() { return wz.devices.map(id => DB.BY_ID[id]); }
+  function renderWizard() {
+    const steps = ['Start', 'Geräte', 'Takt', 'Wer spielt was?', 'Was hast du?', 'Fertig'];
+    let h = `<div class="wz-steps">${steps.map((t, k) => `<span class="${k === wz.step ? 'on' : k < wz.step ? 'done' : ''}">${k + 1}. ${t}</span>`).join('')}</div><div class="wz-body">`;
+    const devs = wzDevs();
+    let canNext = true;
+    if (wz.step === 0) {
+      h += `<h2>Hi! Lass uns dein Setup zusammen bauen.</h2><p>Ich frage dich ein paar einfache Dinge: welche Geräte du hast, womit du auf Start drückst und wer Bass oder Drums spielt. Danach stelle ich alles auf den Tisch, verkabele es und sage dir genau, was du an jedem Gerät einstellen musst.</p><p class="muted">Dein aktuelles Setup wird ersetzt – mit ↶ kommst du jederzeit zurück.</p>`;
+    } else if (wz.step === 1) {
+      h += `<h2>Welche Geräte hast du?</h2><p class="muted">Tipp alles an, was mitspielen soll – Synths, Drum Machines, Grooveboxen, Keyboards, Controller. Mixer und MIDI-Hub kommen später.</p>`;
+      h += `<input class="search" id="wzSearch" placeholder="Suchen … z. B. volca, Digitakt, KeyStep" value="${esc(wz.q)}">`;
+      const q = wz.q.trim().toLowerCase();
+      const hits = DB.DEVICES.filter(d => !d.router && !d.audioDev && (!q || (d.maker + ' ' + d.name).toLowerCase().includes(q))).slice(0, q ? 40 : 18);
+      h += `<div class="wz-hits">${hits.map(d => `<button class="wz-hit" data-wzadd="${d.id}"><b>${esc(d.name)}</b><span>${esc(d.maker)} · ${esc(d.typeLabel)}</span></button>`).join('')}</div>`;
+      h += `<h3>Deine Geräte (${devs.length})</h3><div class="wz-chips">${devs.map((d, k) => `<span class="wz-chip">${esc(d.name)}<button data-wzdel="${k}" aria-label="entfernen">×</button></span>`).join('') || '<span class="muted">Noch nichts gewählt.</span>'}</div>`;
+      canNext = devs.length > 0;
+    } else if (wz.step === 2) {
+      const sug = W.suggestMaster(devs);
+      h += `<h2>Mit welchem Gerät willst du auf Start drücken?</h2><p class="muted">Dieses Gerät wird dein <b>Master</b>: Es gibt den Takt vor, alle anderen laufen automatisch mit.</p><div class="wz-opts">`;
+      devs.forEach((d, k) => { if (d.clock.send) h += `<label class="wz-opt"><input type="radio" name="wzm" value="${k}" ${wz.master === k ? 'checked' : ''}> <b>${esc(d.name)}</b>${k === sug ? ' <span class="best">mein Vorschlag</span>' : ''}</label>`; });
+      h += `<label class="wz-opt"><input type="radio" name="wzm" value="-1" ${wz.master === -1 ? 'checked' : ''}> Weiß ich nicht – nimm, was am besten passt${sug >= 0 ? ` (${esc(devs[sug].name)})` : ''}</label></div>`;
+    } else if (wz.step === 3) {
+      const rx = devs.map((d, k) => [d, k]).filter(([d]) => d.rx);
+      h += `<h2>Welches Gerät spielt was?</h2><p class="muted">Danach verteile ich die MIDI-Kanäle – Drums bekommen z. B. Kanal 10, Bass Kanal 1.</p>`;
+      if (!rx.length) h += '<p>Keines deiner Geräte empfängt Noten von außen – da gibt es nichts zu verteilen.</p>';
+      for (const [d, k] of rx) h += `<div class="row"><label>${esc(d.name)}</label><select data-wzrole="${k}">${W.ROLES.map(([v, l]) => `<option value="${v}" ${(wz.roles[k] || (d.type === 'drum' ? 'drums' : 'none')) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`;
+      const players = devs.map((d, k) => [d, k]).filter(([d]) => d.notesOut);
+      if (players.length) h += `<div class="row"><label>Womit spielst du die Noten für die Synths?</label><select id="wzPlayer"><option value="-1">automatisch</option>${players.map(([d, k]) => `<option value="${k}" ${wz.player === k ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></div>`;
+    } else if (wz.step === 4) {
+      const hubs = DB.DEVICES.filter(d => d.type === 'hub' || d.type === 'thru'), mixers = DB.DEVICES.filter(d => d.type === 'mixer' || d.type === 'interface');
+      h += `<h2>Was hast du schon da?</h2><p class="muted">Damit ich weiß, was ich einplanen kann – und was du noch kaufen müsstest.</p>`;
+      h += `<div class="row"><label>MIDI-Hub / Thru-Box</label><select id="wzHub"><option value="">habe keinen</option>${hubs.map(d => `<option value="${d.id}" ${wz.have.hub === d.id ? 'selected' : ''}>${esc(d.maker + ' ' + d.name)}</option>`).join('')}</select></div>`;
+      h += `<div class="row"><label>Mixer / Audio-Interface</label><select id="wzMixer"><option value="">habe keinen</option>${mixers.map(d => `<option value="${d.id}" ${wz.have.mixer === d.id ? 'selected' : ''}>${esc(d.maker === 'Generisch' ? d.name : d.maker + ' ' + d.name)}</option>`).join('')}</select></div>`;
+      h += `<div class="row"><label>Ich habe Lautsprecher/Studiomonitore</label><input type="checkbox" id="wzMon" ${wz.have.monitors ? 'checked' : ''}></div>`;
+      h += `<div class="row"><label>MIDI-Kabel (5-pol DIN)</label><input type="number" min="0" class="wz-num" id="wzDin" value="${wz.have.din}"></div>`;
+      h += `<div class="row"><label>3,5-mm-Stereo-Klinkenkabel (TRS)</label><input type="number" min="0" class="wz-num" id="wzTrs" value="${wz.have.trs}"></div>`;
+      h += `<div class="row"><label>USB-Kabel</label><input type="number" min="0" class="wz-num" id="wzUsb" value="${wz.have.usb}"></div>`;
+    } else if (wz.step === 5) {
+      h += `<h2>Alles klar!</h2><p>Ich stelle jetzt ${devs.length} Gerät${devs.length > 1 ? 'e' : ''} auf den Tisch, verkabele MIDI und Audio und stelle Master, Slaves und Kanäle ein. Was fehlt, schlage ich dir vor und markiere es gelb.</p><p class="muted">Danach findest du unter „Einstellungen“ für jedes Gerät, was du am echten Gerät einstellen musst.</p>`;
+    }
+    h += `</div><div class="wz-foot"><button class="btn ghost" id="wzClose">Abbrechen</button><div class="spacer"></div>${wz.step > 0 ? '<button class="btn" id="wzBack">Zurück</button>' : ''}${wz.step < 5 ? `<button class="btn primary" id="wzNext" ${canNext ? '' : 'disabled'}>Weiter</button>` : '<button class="btn primary" id="wzBuild">Setup bauen</button>'}</div>`;
+    $('#wizBox').innerHTML = h;
+    const sIn = $('#wzSearch'); if (sIn) { sIn.focus(); sIn.setSelectionRange(sIn.value.length, sIn.value.length); }
+  }
+  function wzCollect() {
+    if (!wz) return;
+    const m = document.querySelector('input[name="wzm"]:checked'); if (m) wz.master = +m.value;
+    document.querySelectorAll('[data-wzrole]').forEach(sl => { wz.roles[sl.dataset.wzrole] = sl.value; });
+    const pl = $('#wzPlayer'); if (pl) wz.player = +pl.value;
+    if ($('#wzHub')) {
+      wz.have.hub = $('#wzHub').value; wz.have.mixer = $('#wzMixer').value; wz.have.monitors = $('#wzMon').checked;
+      wz.have.din = +$('#wzDin').value || 0; wz.have.trs = +$('#wzTrs').value || 0; wz.have.usb = +$('#wzUsb').value || 0;
+    }
+  }
+  function wzBuild() {
+    const devs = wzDevs();
+    devs.forEach((d, k) => { if (d.rx && !wz.roles[k]) wz.roles[k] = d.type === 'drum' ? 'drums' : 'none'; });
+    const out = W.buildSetup({ devices: wz.devices, master: wz.master, roles: wz.roles, player: wz.player, have: { ...wz.have, hub: wz.have.hub || null, mixer: wz.have.mixer || null } }, effDB(), E);
+    snapshot();
+    state = sanitize(out.state);
+    uidN = state.items.length + state.cables.length + 1;
+    sel = null; tab = 'check';
+    commit();
+    shoppingNote = { notes: out.notes, suggested: out.suggested, buy: W.shopping(result.cableList, wz.have) };
+    closeWizard(); renderPanel(); fit();
+    if (isMobile()) { $('#panel').classList.add('open'); }
+    toast('Setup gebaut – schau dir die Prüfung und die Einstellzettel an.');
+  }
+  function onWizardClick(e) {
+    const t = e.target.closest('button') || e.target;
+    if (t.id === 'wzClose') return closeWizard();
+    if (t.id === 'wzNext') { wzCollect(); wz.step++; return renderWizard(); }
+    if (t.id === 'wzBack') { wzCollect(); wz.step--; return renderWizard(); }
+    if (t.id === 'wzBuild') { wzCollect(); return wzBuild(); }
+    if (t.dataset && t.dataset.wzadd) { wz.devices.push(t.dataset.wzadd); return renderWizard(); }
+    if (t.dataset && t.dataset.wzdel !== undefined) { wz.devices.splice(+t.dataset.wzdel, 1); wz.roles = {}; return renderWizard(); }
   }
 
   // ---------- Mobil ----------
@@ -667,6 +834,7 @@
       if (a === 'export') exportJson();
       if (a === 'import') $('#file').click();
       if (a === 'print') printOut();
+      if (a === 'wizard') openWizard();
     });
     $('#photoFile').onchange = e => {
       const file = e.target.files[0]; e.target.value = '';
@@ -698,6 +866,7 @@
         e.preventDefault(); tab = 'insp'; renderPanel();
         const btn = $(sel.kind === 'item' ? '#delItem' : '#delCable'); if (btn) btn.click();
       }
+      if (e.key === 'Escape' && wz) { closeWizard(); return; }
       if (e.key === 'Escape') { pendingPort = null; sel = null; renderBoard(); renderPanel(); }
     });
     document.querySelector('.mobile-nav').addEventListener('click', e => {
@@ -709,6 +878,22 @@
       if (m !== 'lib' && m !== 'board') { tab = m; renderPanel(); }
     });
     document.querySelectorAll('.sheet-close').forEach(b => b.onclick = closeSheets);
+    $('#wizBox').addEventListener('click', onWizardClick);
+    $('#wizBox').addEventListener('input', e => { if (e.target.id === 'wzSearch') { wz.q = e.target.value; renderWizard(); } });
+    $('#wizBtn').onclick = openWizard;
+    $('#beginner').onchange = e => {
+      beginner = e.target.checked;
+      try { localStorage.setItem('w1r3d-beginner', beginner ? '1' : '0'); } catch (err) { /* egal */ }
+      renderPanel();
+      if (beginner && !state.items.length) openWizard();
+    };
+    document.querySelector('.layer-tools').addEventListener('click', e => {
+      const b = e.target.closest('[data-layer]'); if (!b) return;
+      layer = b.dataset.layer;
+      document.querySelectorAll('[data-layer]').forEach(x => x.classList.toggle('on', x === b));
+      renderBoard();
+    });
+    if (beginner && !state.items.length) openWizard();
   }
 
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', init) : init();

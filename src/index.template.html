@@ -14,13 +14,16 @@
   <header class="top">
     <div class="logo">W1R3D<small>DAWLESS SETUP PLANNER</small></div>
     <input class="setup-name" id="setupName" aria-label="Name des Setups">
-    <label class="field">Taktgeber <select id="master"></select></label>
+    <label class="field">Master <select id="master"></select></label>
+    <label class="field beginner-toggle"><input type="checkbox" id="beginner"> Einsteiger</label>
+    <button class="btn" id="wizBtn" title="Assistent: Setup Schritt für Schritt bauen">✦ Assistent</button>
     <label class="field hide-m">Tisch <input type="number" id="tw" min="30" step="10"> × <input type="number" id="td" min="20" step="10"> cm</label>
     <div class="spacer"></div>
     <button class="btn ghost hide-m" id="undo" title="Rückgängig (Strg+Z)">↶</button>
     <div class="menu-wrap">
       <button class="btn" id="menuBtn">Setup ▾</button>
       <div class="menu" id="menu">
+        <button data-a="wizard">Assistent: Setup bauen lassen</button>
         <button data-a="new">Neues leeres Setup</button>
         <button data-a="example">Beispiel-Setup laden</button>
         <button data-a="share">Link zum Teilen kopieren</button>
@@ -43,10 +46,11 @@
     </aside>
     <section class="stage" id="stage">
       <svg id="board" xmlns="http://www.w3.org/2000/svg"><g id="layer"></g></svg>
-      <div class="empty-hint" id="emptyHint"><div><b>Dein Tisch ist leer</b>Zieh links Geräte auf den Tisch oder tipp sie an. Dann eine Buchse antippen und zur nächsten ziehen – fertig ist das Kabel.</div></div>
+      <div class="empty-hint" id="emptyHint"><div><b>Dein Tisch ist leer</b>Zieh links Geräte auf den Tisch oder tipp sie an. Dann eine Buchse antippen und zur nächsten ziehen – fertig ist das Kabel.<br><br>Neu dabei? Oben auf <b style="display:inline;font-size:inherit">✦ Assistent</b> – dann baue ich dir das Setup.</div></div>
       <button class="btn play" id="play">▶ Start</button>
       <div class="toast" id="toast"></div>
       <div class="stage-hint">Ziehen = verschieben · Buchse → Buchse = Kabel · Mausrad = Zoom · leere Fläche ziehen = Ansicht schieben</div>
+      <div class="layer-tools"><button class="btn small on" data-layer="all">Alles</button><button class="btn small" data-layer="midi">MIDI</button><button class="btn small" data-layer="audio">Audio</button></div>
       <div class="stage-tools"><button class="btn small" id="zout">−</button><button class="btn small" id="zfit">Alles</button><button class="btn small" id="zin">+</button></div>
     </section>
     <aside class="panel" id="panel">
@@ -63,6 +67,7 @@
     <button data-m="sheets">Zettel</button>
   </nav>
 </div>
+<div class="wiz" id="wiz"><div class="wiz-box" id="wizBox" role="dialog" aria-label="Einsteiger-Assistent"></div></div>
 <div id="printout"></div>
 <!--SCRIPTS-->
 </body>
