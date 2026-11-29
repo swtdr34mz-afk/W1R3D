@@ -1,0 +1,38 @@
+# Postet nach jedem Merge die Neuerungen in den Discord-Kanal (Webhook als Secret DISCORD_WEBHOOK_W1R3D).
+# Gepostet wird nur der Abschnitt „## Discord“ aus der Beschreibung des Pull Requests.
+# Fehlt der Abschnitt, wird nichts gepostet (z. B. bei kleinen internen Änderungen).
+name: Discord-Ankündigung
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+jobs:
+  post:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Neuerungen posten
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_W1R3D }}
+          BODY: ${{ github.event.pull_request.body }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: |
+          if [ -z "$WEBHOOK" ]; then echo "Kein Webhook hinterlegt – übersprungen."; exit 0; fi
+          NOTES=$(printf '%s\n' "$BODY" | tr -d '\r' | awk '
+            /^## /{ on = ($0 ~ /^## Discord[[:space:]]*$/); next }
+            on && !/^🤖/ && !/claude\.ai\/code/ { print }')
+          NOTES=$(printf '%s' "$NOTES" | sed -e '/./,$!d' | head -c 3800)
+          if [ -z "$(printf '%s' "$NOTES" | tr -d '[:space:]')" ]; then echo "Kein Discord-Abschnitt – nichts gepostet."; exit 0; fi
+          jq -n --arg notes "$NOTES" --arg url "https://swtdr34mz-afk.github.io/W1R3D/" '{
+            username: "W1R3D",
+            embeds: [{
+              title: "W1R3D update",
+              url: $url,
+              description: ($notes + "\n\n▶ **Open W1R3D:** " + $url),
+              color: 63231
+            }]
+          }' > payload.json
+          curl -fsS -H "Content-Type: application/json" -d @payload.json "$WEBHOOK"
+          echo "Gepostet."
