@@ -2,10 +2,10 @@
  * reines Schwarz, Neon-Cyan mit Glow, JetBrains Mono in Versalien, fast eckige Kanten,
  * Oszilloskop-Fadenkreuz und Terminal-Zeilen. */
 :root {
-  --bg: #000; --bg2: #03070a; --bg3: #05090a; --panel: #05090a; --line: #123033; --line2: #1d4246; --axis: #2b2b2b;
-  --ink: #d9fbfc; --ink2: #9fc9cb; --ink3: #7a9799;
-  --cyan: #00f6ff; --cyan2: #0a6f75; --cyan-dim: #00f6ff33; --mag: #ff2bd6; --usb: #c9d3d6;
-  --orange: #ff8a3d; --red: #ff3b5c; --yellow: #ffd36b; --green: #3cff7a; --info: #6aa8ff;
+  --bg: #0b0c0e; --bg2: #0e1013; --bg3: #121419; --panel: #121419; --line: #17414b; --line2: #1e5866; --axis: #2b2b2b;
+  --ink: #e9eef0; --ink2: #9fc6cf; --ink3: #8a929c;
+  --cyan: #00d4ff; --cyan2: #0a6f85; --cyan-dim: #00d4ff33; --mag: #c04dff; --usb: #c9d3d6;
+  --orange: #ff8a3d; --red: #ff3b5c; --yellow: #ffd84a; --green: #3cff7a; --info: #6aa8ff;
   --font: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif; --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --r: 2px;
 }
@@ -300,3 +300,6 @@ h5.sub { margin: 14px 0 4px; font: 600 10px var(--mono); letter-spacing: .24em; 
 }
 
 .lang-btn{font-family:'JetBrains Mono',monospace;letter-spacing:.12em;min-width:44px}
+
+/* the glass look of the SWTD AUDIO tools (13 Dec 2026): dark glass, a faint sheen, cyan light, violet for what is picked */
+body { background: radial-gradient(ellipse at 50% 35%, #17191c 0%, #0b0c0e 70%) fixed; }
