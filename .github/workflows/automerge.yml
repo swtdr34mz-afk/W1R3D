@@ -1,0 +1,46 @@
+# Auto-merge (like the plugin repos): a pull request from this repository merges by itself once its checks pass -
+# nobody needs to watch it. Not merged: a draft, a PR with the label 'hold', a PR from a fork, failing tests.
+# After the merge the branch is deleted and the page is published (a merge made here starts no push workflows).
+name: automerge
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review, unlabeled]
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+concurrency:
+  group: automerge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  merge:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft &&
+      !contains(github.event.pull_request.labels.*.name, 'hold')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: tests
+        run: |
+          for t in test/*.test.js; do [ -f "$t" ] && node "$t"; done
+          [ -f build.js ] && node build.js || true
+      - name: merge
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          R=$GITHUB_REPOSITORY
+          sleep 20
+          gh api -X PUT "repos/$R/pulls/$PR/merge" -f merge_method=merge -f sha="$SHA" --jq .message
+          gh api -X DELETE "repos/$R/git/refs/heads/$BRANCH" --silent || true
+          gh workflow run pages.yml -R "$R" --ref main
